@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#10b981" />
+  <link rel="manifest" href="manifest.json" />
+  <title>FitStart — Beginner Fitness & Nutrition</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 64px; }
+    h1, h2, h3 { margin: 0 0 10px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select, button {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 14px;
+    }
+    button { background: var(--accent); color: #052e16; font-weight: 700; border: none; cursor: pointer; }
+    button.secondary { background: #334155; color: var(--text); }
+    .row { display: flex; gap: 8px; margin-top: 8px; }
+    .stat-num { font-size: 22px; font-weight: 800; color: var(--accent); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .item:last-child { border-bottom: none; }
+    .check { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; font-size: 14px; }
+    .check input { width: auto; margin-top: 3px; }
+  </style>
+</head>
+<body>
+  <h1>FitStart</h1>
+  <p class="muted">Beginner calorie, protein, workout, and schedule tracker (saved on this phone).</p>
+
+  <div class="card">
+    <h2>1. Stats & Daily Targets</h2>
+    <div class="grid">
+      <div><label>Weight (lbs)</label><input id="weight" type="number" placeholder="160" /></div>
+      <div><label>Height (in)</label><input id="height" type="number" placeholder="69" /></div>
+      <div><label>Age</label><input id="age" type="number" placeholder="18" /></div>
+      <div>
+        <label>Goal</label>
+        <select id="goal">
+          <option value="recomp">Lean / Recomp</option>
+          <option value="bulk">Build Muscle (+300 cal)</option>
+          <option value="cut">Fat Loss (-400 cal)</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <button onclick="saveStats()">Calculate & Save Targets</button>
+    </div>
+    <div class="grid" style="margin-top: 12px;">
+      <div class="card" style="margin:0;">
+        <div class="muted">Calorie Target</div>
+        <div class="stat-num" id="calTarget">2200</div>
+      </div>
+      <div class="card" style="margin:0;">
+        <div class="muted">Protein Target</div>
+        <div class="stat-num" id="proTarget">130g</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Log Food Today</h2>
+    <div class="grid">
+      <div><label>Food Name</label><input id="foodName" placeholder="Chicken & rice" /></div>
+      <div><label>Calories</label><input id="foodCal" type="number" placeholder="500" /></div>
+    </div>
+    <div class="row">
+      <div style="flex:1;"><label>Protein (g)</label><input id="foodPro" type="number" placeholder="40" /></div>
+      <div style="flex:1; align-self:flex-end;"><button onclick="addFood()">+ Add Meal</button></div>
+    </div>
+    <div style="margin-top:10px;" class="muted">
+      Logged: <strong id="calLogged">0</strong> kcal · <strong id="proLogged">0</strong>g protein
+    </div>
+    <div id="foodList" style="margin-top:8px;"></div>
+    <div class="row">
+      <button class="secondary" onclick="resetMeals()">Reset Today's Meals</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. Gym Exercises & Schedule</h2>
+    <div id="exerciseList"></div>
+    <div class="row">
+      <button class="secondary" onclick="setTemplate('3-Day Full Body (Mon / Wed / Fri)')">3-Day Full Body</button>
+      <button class="secondary" onclick="setTemplate('4-Day Upper / Lower')">4-Day Upper/Lower</button>
+    </div>
+    <p class="muted" style="margin-top:10px;">Active Schedule: <strong id="scheduleText">3-Day Full Body (Mon / Wed / Fri)</strong></p>
+  </div>
+
+  <div class="card">
+    <h2>4. What Beginners Miss</h2>
+    <label class="check"><input type="checkbox" class="tip" /> Hit protein consistently before chasing fancy supplements.</label>
+    <label class="check"><input type="checkbox" class="tip" /> Track reps/weight so you apply progressive overload.</label>
+    <label class="check"><input type="checkbox" class="tip" /> Warm up with light sets, not max effort on set 1.</label>
+    <label class="check"><input type="checkbox" class="tip" /> Sleep 7–9 hours—muscle grows during recovery, not just lifting.</label>
+  </div>
+
+  <script>
+    const EXERCISES = [
+      'Goblet Squat (3x8-12)',
+      'Push-Ups or Bench Press (3x8-12)',
+      'Lat Pulldown or Dumbbell Row (3x10-12)',
+      'Romanian Deadlift (3x8-10)',
+      'Overhead Shoulder Press (3x8-12)',
+      'Plank (3x30-45s)'
+    ];
+
+    const state = JSON.parse(localStorage.getItem('fitstart_state') || '{}');
+    state.stats = state.stats || { weight: 160, height: 69, age: 18, goal: 'recomp', cal: 2200, pro: 130 };
+    state.meals = state.meals || [];
+    state.picks = state.picks || ['Goblet Squat (3x8-12)', 'Push-Ups or Bench Press (3x8-12)', 'Lat Pulldown or Dumbbell Row (3x10-12)'];
+    state.schedule = state.schedule || '3-Day Full Body (Mon / Wed / Fri)';
+    state.tips = state.tips || [false, false, false, false];
+
+    function persist() {
+      localStorage.setItem('fitstart_state', JSON.stringify(state));
+    }
+
+    function saveStats() {
+      const weight = Number(document.getElementById('weight').value) || 160;
+      const height = Number(document.getElementById('height').value) || 69;
+      const age = Number(document.getElementById('age').value) || 18;
+      const goal = document.getElementById('goal').value;
+      const base = Math.round(weight * 14);
+      const cal = goal === 'bulk' ? base + 300 : goal === 'cut' ? Math.max(1400, base - 400) : base;
+      const pro = Math.round(weight * 0.8);
+      state.stats = { weight, height, age, goal, cal, pro };
+      persist();
+      render();
+    }
+
+    function addFood() {
+      const name = (document.getElementById('foodName').value || 'Meal').trim();
+      const cal = Number(document.getElementById('foodCal').value) || 0;
+      const pro = Number(document.getElementById('foodPro').value) || 0;
+      state.meals.push({ name, cal, pro });
+      document.getElementById('foodName').value = '';
+      document.getElementById('foodCal').value = '';
+      document.getElementById('foodPro').value = '';
+      persist();
+      render();
+    }
+
+    function resetMeals() {
+      state.meals = [];
+      persist();
+      render();
+    }
+
+    function toggleExercise(ex) {
+      if (state.picks.includes(ex)) {
+        state.picks = state.picks.filter(x => x !== ex);
+      } else {
+        state.picks.push(ex);
+      }
+      persist();
+      render();
+    }
+
+    function setTemplate(name) {
+      state.schedule = name;
+      persist();
+      render();
+    }
+
+    function render() {
+      document.getElementById('weight').value = state.stats.weight;
+      document.getElementById('height').value = state.stats.height;
+      document.getElementById('age').value = state.stats.age;
+      document.getElementById('goal').value = state.stats.goal;
+      document.getElementById('calTarget').textContent = state.stats.cal;
+      document.getElementById('proTarget').textContent = state.stats.pro + 'g';
+
+      const calSum = state.meals.reduce((a, b) => a + b.cal, 0);
+      const proSum = state.meals.reduce((a, b) => a + b.pro, 0);
+      document.getElementById('calLogged').textContent = calSum;
+      document.getElementById('proLogged').textContent = proSum;
+
+      const foodList = document.getElementById('foodList');
+      foodList.innerHTML = state.meals.map(m =>
+        `<div class="item"><span>${m.name}</span><span>${m.cal} kcal · ${m.pro}g</span></div>`
+      ).join('') || '<div class="muted">No meals logged yet.</div>';
+
+      const exList = document.getElementById('exerciseList');
+      exList.innerHTML = EXERCISES.map(ex => {
+        const checked = state.picks.includes(ex) ? 'checked' : '';
+        return `<label class="check"><input type="checkbox" ${checked} onchange="toggleExercise('${ex.replace(/'/g, "\\'")}')" /> ${ex}</label>`;
+      }).join('');
+
+      document.getElementById('scheduleText').textContent = state.schedule;
+
+      const tipEls = document.querySelectorAll('.tip');
+      tipEls.forEach((el, idx) => {
+        el.checked = Boolean(state.tips[idx]);
+        el.onchange = () => {
+          state.tips[idx] = el.checked;
+          persist();
+        };
+      });
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    render();
+  </script>
+</body>
+</html>
