@@ -80,6 +80,12 @@
       <div style="flex:1;"><label>Protein (g)</label><input id="foodPro" type="number" placeholder="40" /></div>
       <div style="flex:1; align-self:flex-end;"><button onclick="addFood()">+ Add Meal</button></div>
     </div>
+    <div class="grid" style="margin-top:10px;">
+  <button class="secondary" onclick="quickAdd('2 Eggs', 140, 12)">+ 2 Eggs (12g)</button>
+  <button class="secondary" onclick="quickAdd('Chicken Breast', 220, 42)">+ Chicken (42g)</button>
+  <button class="secondary" onclick="quickAdd('Protein Shake', 160, 30)">+ Shake (30g)</button>
+  <button class="secondary" onclick="quickAdd('Greek Yogurt', 150, 17)">+ Yogurt (17g)</button>
+    </div>    
     <div style="margin-top:10px;" class="muted">
       Logged: <strong id="calLogged">0</strong> kcal · <strong id="proLogged">0</strong>g protein
     </div>
@@ -153,6 +159,11 @@
       render();
     }
 
+    function quickAdd(name, cal, pro) {
+  state.meals.push({ name, cal, pro });
+  persist();
+  render();
+    }    
     function resetMeals() {
       state.meals = [];
       persist();
