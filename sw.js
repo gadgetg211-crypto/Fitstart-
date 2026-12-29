@@ -1,11 +1,59 @@
-const CACHE_NAME = 'fitstart-v2';
+const CACHE_PREFIX = 'fitstart-';
+const CACHE_NAME = CACHE_PREFIX + 'v4';
+const ASSETS = ['./', './index.html'];
+
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(['./', './index.html']))
+    caches.open(CACHE_NAME)
+      // 'reload' skips the browser's HTTP cache so we store fresh copies
+      .then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys()
+      // Only remove FitStart caches: other apps on the same domain share this storage
+      .then((keys) => Promise.all(
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    const response = await fetch(request.url, { cache: 'no-cache' });
+    if (response.ok) await cache.put(request, response.clone()).catch(() => {});
+    return response;
+  } catch (err) {
+    return (await cache.match(request, { ignoreSearch: true }))
+      || (await cache.match('./index.html'))
+      || Response.error();
+  }
+}
+
 self.addEventListener('fetch', (e) => {
+  const { request } = e;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  const isPage = request.mode === 'navigate'
+    || (url.origin === self.location.origin && url.pathname.endsWith('/index.html'));
+
+  if (isPage) {
+    e.respondWith(networkFirst(request));
+    return;
+  }
+
+  // Everything else: cache first, then network
   e.respondWith(
-    caches.match(e.request).then((res) => res || fetch(e.request))
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.match(request))
+      .then((res) => res || fetch(request))
   );
 });
