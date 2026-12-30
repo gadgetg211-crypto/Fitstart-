@@ -49,6 +49,15 @@
     .bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin: 4px 0 10px; }
     .bar div { height: 100%; width: 0; }
     .hint { color: #fbbf24; font-size: 13px; margin: 8px 0 0; }
+    .ex { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+    .ex .check { flex: 1; min-width: 0; margin: 0; }
+    .ex button { width: auto; flex: none; padding: 0 14px; }
+    dialog { width: 100%; max-width: 520px; max-height: 88vh; margin: auto auto 0; padding: 16px 16px 32px; overflow-y: auto; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 16px 16px 0 0; font-size: 14px; line-height: 1.5; }
+    dialog::backdrop { background: rgba(0,0,0,.65); }
+    dialog h3 { margin: 14px 0 4px; }
+    dialog ul, dialog ol { margin: 0; padding-left: 20px; }
+    dialog svg { width: 100%; background: var(--bg); border-radius: 8px; margin-top: 10px; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: #052e16; font-size: 12px; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -161,6 +170,8 @@
     <input id="importFile" type="file" accept=".json,application/json" onchange="importBackup(this)" hidden />
   </div>
 
+  <dialog id="guide" aria-labelledby="guideTitle" onclick="if (event.target === this) this.close()"><div></div></dialog>
+
   <script>
     const EXERCISES = [
       'Goblet Squat (3x8-12)',
@@ -168,8 +179,126 @@
       'Lat Pulldown or Dumbbell Row (3x10-12)',
       'Romanian Deadlift (3x8-10)',
       'Overhead Shoulder Press (3x8-12)',
-      'Plank (3x30-45s)'
+      'Plank (3x30-45s)',
+      'Incline Dumbbell Press (3x8-12)'
     ];
+
+    // gear = equipment (grey), body = figure (white), path = movement (green)
+    const GUIDES = [
+      { muscle: 'Quads & glutes', head: [92, 34], gear: 'M50 128H170 M106 58h16v16h-16z', body: 'M94 45L86 82L118 92L104 126 M92 54L100 76L112 64', path: 'M150 55V100l-6-8m6 8l6-8',
+        setup: ['No bench or machine needed. Pick a light dumbbell.', 'Hold one end upright against your chest, palms under the top, elbows down.', 'Feet about shoulder-width, toes turned slightly out.'],
+        how: ['Breathe in and brace your stomach.', 'Sit down between your hips, knees following your toes.', 'Go as low as you can with heels down and back flat.', 'Breathe out as you push through your whole foot to stand.'],
+        avoid: ['Knees caving inward.', 'Heels lifting or back rounding.'], swap: 'Squat to a bench or box, or use the leg press.' },
+      { muscle: 'Chest, shoulders & triceps', head: [46, 82], gear: 'M30 96H150 M45 96V126 M135 96V126 M62 40h40', body: 'M57 88H122L148 98V126 M72 86L94 68L82 40', path: 'M116 40V76l-5-8m5 8l5-8',
+        setup: ['Flat bench. Set the rack so you can unrack with slightly bent arms; set safety pins just below chest height.', 'Grip a bit wider than shoulders, thumbs wrapped around the bar.', 'Eyes under the bar, shoulder blades pulled back, feet flat on the floor.'],
+        how: ['Unrack and hold the bar over your shoulders.', 'Breathe in as you lower it to mid-chest, elbows about 45 degrees from your sides.', 'Breathe out as you press up.'],
+        avoid: ['Bouncing the bar off your chest.', 'Lifting heavy without safety pins or a spotter.'], swap: 'Push-ups (hands on a bench to make them easier), a chest press machine, or dumbbells. For an incline press, set the bench to about 30 degrees.' },
+      { muscle: 'Back & biceps', head: [92, 50], gear: 'M140 8V126 M140 8H104V30 M84 30h40 M70 100h50 M100 100V126 M112 82h22', body: 'M94 61L98 96H128V126 M96 68L112 52L104 30', path: 'M66 30V72l-5-8m5 8l5-8',
+        setup: ['Adjust the knee pad so it holds your thighs firmly.', 'Set the weight pin to a light load.', 'Grip the bar slightly wider than shoulders, palms facing away. Feet flat.'],
+        how: ['Sit tall with a slight lean back.', 'Breathe out and pull your elbows down, bringing the bar to your upper chest.', 'Breathe in as you let it rise slowly until your arms are straight.'],
+        avoid: ['Pulling the bar behind your neck.', 'Swinging your body to move the weight.'], swap: 'One-arm dumbbell row with a knee and hand on a bench, pulling toward your hip; or an assisted pull-up machine.' },
+      { muscle: 'Hamstrings & glutes', head: [138, 46], gear: 'M50 128H170 M112 90h24', body: 'M127 51L82 72L94 98L90 126 M120 54L124 90', path: 'M150 96Q158 70 146 58l1 10m-1-10l10 3',
+        setup: ['No bench needed. Hold a bar or two dumbbells in front of your thighs, palms facing you.', 'Feet hip-width, knees slightly bent.'],
+        how: ['Breathe in, brace, and push your hips back.', 'Slide the weight down your legs with a flat back until you feel your hamstrings stretch, often around mid-shin.', 'Breathe out and drive your hips forward to stand.'],
+        avoid: ['Rounding your back.', 'Turning it into a squat by bending the knees more.'], swap: 'Light dumbbells, or a seated leg curl machine for the hamstrings.' },
+      { muscle: 'Shoulders & triceps', head: [100, 46], gear: 'M50 128H170 M70 20h18 M112 20h18', body: 'M100 57V92L86 126 M100 92L114 126 M100 62L80 56V22 M100 62L120 56V22', path: 'M150 58V18l-5 8m5-8l5 8',
+        setup: ['Use two light dumbbells, standing, or seated with the bench back nearly upright.', 'Start at shoulder height, palms forward or facing each other.', 'Feet flat, about hip-width.'],
+        how: ['Squeeze your stomach and glutes.', 'Breathe out as you press overhead.', 'Breathe in as you lower to shoulder height.'],
+        avoid: ['Arching your lower back.', 'Using a weight you have to swing up.'], swap: 'Shoulder press machine, with the seat set so the handles start at shoulder height.' },
+      { muscle: 'Core', head: [42, 80], gear: 'M25 112H180', body: 'M53 86L110 96L162 108 M62 88V110H38', path: 'M60 66L158 90',
+        setup: ['Use a mat. Forearms on the floor, elbows under shoulders.', 'Feet back, hip-width, up on your toes.'],
+        how: ['Make a straight line from head to heels.', 'Squeeze your stomach and glutes.', 'Keep breathing slowly; do not hold your breath.'],
+        avoid: ['Hips sagging or sticking up high.', 'Holding on after your form breaks.'], swap: 'Plank on your knees, or with your forearms on a bench.' },
+      { setup: ['Set the backrest to about 30 degrees.', 'Sit with dumbbells on your thighs, then lie back and bring them to chest level.', 'Feet flat, shoulder blades pulled back and down.'],
+        how: ['Start with the dumbbells beside your upper chest, wrists over elbows.', 'Breathe out as you press up over your shoulders.', 'Breathe in as you lower slowly.'],
+        avoid: ['A bench steeper than 45 degrees, which shifts the work to your shoulders.', 'Flaring your elbows straight out.'], swap: 'Incline chest press machine, or push-ups with your feet on a low step.' }
+    ];
+
+    // Joints: h head, s shoulder, e elbow, w wrist, p hip, k knee, f foot.
+    // p1 / p2: primary / secondary muscle as [from, to, position, offset, length, width]
+    const ART = [
+      { p1: 'Quads', p2: 'Glutes', h: [108,30], s: [98,50], e: [112,74], w: [118,56], p: [74,92], k: [114,96], f: [100,132], m1: ['p','k',.55,-4,19,7], m2: ['s','p',.95,8,10,9], bell: 'v', move: 'M156 45V95l-5-8m5 8l5-8', note: 'Keep your heels on the floor.' },
+      { p1: 'Chest', p2: 'Triceps', h: [40,88], s: [62,92], e: [82,84], w: [72,58], p: [112,96], k: [140,82], f: [148,132], m1: ['s','p',.2,-7,15,7], m2: ['s','e',.6,2,11,5], gear: 'M28 104H134 M45 104V135 M120 104V135', bell: 'bar', move: 'M108 40V80l-5-8m5 8l5-8', note: 'Flat bench. Set safety pins before you lift.' },
+      { p1: 'Lats', p2: 'Biceps', h: [88,36], s: [84,58], e: [106,54], w: [108,26], p: [82,100], k: [120,102], f: [122,132], m1: ['s','p',.4,6,18,7], m2: ['s','e',.55,0,11,5], gear: 'M68 110h32 M84 110V135 M140 8V135 M140 8H108 M108 8V26 M110 89h16 M126 89h14', bell: 'grip', move: 'M160 30V75l-5-8m5 8l5-8', note: 'Bring the bar to your upper chest, never behind your neck.' },
+      { p1: 'Hamstrings', p2: 'Glutes', h: [142,45], s: [122,58], e: [123,81], w: [121,104], p: [76,76], k: [90,104], f: [84,132], m1: ['p','k',.55,6,16,6], m2: ['s','p',.97,6,11,8], bell: 'bar', move: 'M50 92Q42 68 60 52l-10 2m10-2l-1 10', note: 'Soft knees, flat back.' },
+      { p1: 'Front delts', p2: 'Triceps', h: [98,32], s: [95,55], e: [117,60], w: [115,34], p: [94,92], k: [97,112], f: [94,133], m1: ['s','e',.18,0,10,7], m2: ['s','e',.72,2,9,5], bell: 'h', move: 'M148 70V25l-5 8m5-8l5 8', note: 'Keep your ribs down; do not arch your lower back.' },
+      { p1: 'Core', p2: 'Shoulders', h: [40,82], s: [63,92], e: [62,124], w: [88,126], p: [110,104], k: [136,115], f: [166,128], m1: ['s','p',.65,6,18,6], m2: ['s','e',.15,0,9,7], move: 'M60 68L160 100', note: 'One straight line from head to heels.' },
+      { p1: 'Upper chest', p2: 'Front delts', h: [50,55], s: [68,74], e: [88,80], w: [83,52], p: [106,100], k: [136,90], f: [146,133], m1: ['s','p',.2,-7,13,7], m2: ['s','e',.14,-1,8,6], gear: 'M46 72L104 110H130 M80 94V135 M122 110V135 M80 135h42', bell: 'h', move: 'M118 30V70l-5-8m5 8l5-8', note: 'Keep the bench near 30°. Above 45° it becomes mostly a shoulder press.', angle: true }
+    ];
+
+    function figure(a, name) {
+      const at = (q, t = 0) => [a[q][0] + t, a[q][1]];
+      const seg = (p, q, w, color, extra = '') => `<path d="M${p}L${q}" stroke="${color}" stroke-width="${w}" stroke-linecap="round" fill="none" ${extra}/>`;
+      // Three layers give each body part a shaded, rounded look
+      const limb = (p, q, w, c = ['#5b3a30', '#b9806a', '#e8b79c']) =>
+        seg(p, q, w + 2, c[0]) + seg(p, q, w - 1, c[1]) + seg([p[0] - 1, p[1] - w / 6], [q[0] - 1, q[1] - w / 6], w / 3, c[2], 'opacity=".75" filter="url(#soft)"');
+      const cloth = ['#05070c', '#1f2937', '#475569'];
+      const far = ['#2f201d', '#6f4b40', '#8d6252'];
+      const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      const leg = (dx, c, cl) => {
+        const p = at('p', dx), k = at('k', dx), f = at('f', dx);
+        return limb(p, k, 16, c) + limb(k, f, 11, c) + limb(f, [f[0] + 10, f[1] + 1], 6, cloth) + limb(p, mix(p, k, .55), 18, cl);
+      };
+      const muscle = ([from, to, t, off, rx, ry], color) => {
+        const p = a[from], q = a[to], dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy);
+        const x = p[0] + dx * t - dy / len * off, y = p[1] + dy * t + dx / len * off;
+        const deg = Math.atan2(dy, dx) * 180 / Math.PI;
+        const e = extra => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${deg} ${x} ${y})" ${extra}/>`;
+        return e(`fill="${color}" opacity=".7" filter="url(#glow)"`) + e(`fill="${color}" opacity=".92"`) +
+          `<path d="M${x - rx * .6} ${y}h${rx * 1.2}" transform="rotate(${deg} ${x} ${y})" stroke="#fff" stroke-width="1" opacity=".55"/>`;
+      };
+      const arm = m => m[1] === 'e';
+      const [x, y] = a.w;
+      const plate = (px, py, rx, ry) => `<ellipse cx="${px}" cy="${py}" rx="${rx}" ry="${ry}" fill="url(#iron)" stroke="#0b0f19"/>`;
+      const bell = a.bell === 'bar' ? plate(x, y, 12, 12) + `<circle cx="${x}" cy="${y}" r="3" fill="#e2e8f0"/>`
+        : a.bell === 'h' ? seg([x - 10, y], [x + 10, y], 3, '#cbd5e1') + plate(x - 10, y, 4, 9) + plate(x + 10, y, 4, 9)
+        : a.bell === 'v' ? plate(x + 3, y - 8, 9, 4) + seg([x + 3, y - 8], [x + 3, y + 8], 3, '#cbd5e1') + plate(x + 3, y + 8, 9, 4)
+        : a.bell === 'grip' ? plate(x, y, 4, 4) : '';
+      const muscles = [[a.m1, '#fb923c'], [a.m2, '#8b7cf6']];
+      return `<svg viewBox="0 0 200 150" role="img" aria-label="Diagram of ${name}">
+        <defs>
+          <radialGradient id="skin" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f1c7ad"/><stop offset="1" stop-color="#7a4d3f"/></radialGradient>
+          <linearGradient id="iron" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+          <filter id="soft" x="-50%" y="-50%" width="200%" height="200%" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="1.2"/></filter>
+          <filter id="glow" x="0" y="0" width="200" height="150" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="4"/></filter>
+        </defs>
+        <ellipse cx="100" cy="137" rx="78" ry="5" fill="#000" opacity=".55" filter="url(#glow)"/>
+        <path d="M10 137H190" stroke="#334155" stroke-width="2"/>
+        ${a.gear ? `<path d="${a.gear}" fill="none" stroke="#475569" stroke-width="7" stroke-linecap="round"/>` : ''}
+        ${leg(7, far, far)}
+        ${limb(a.s, mix(a.s, a.p, .55), 27)}${limb(mix(a.s, a.p, .45), a.p, 21)}
+        ${limb(a.p, mix(a.p, a.s, .18), 22, cloth)}${leg(0, undefined, cloth)}
+        ${limb(a.s, mix(a.s, a.h, .7), 9)}
+        <circle cx="${a.h[0]}" cy="${a.h[1]}" r="11" fill="url(#skin)"/>
+        ${muscles.filter(m => !arm(m[0])).map(m => muscle(...m)).join('')}
+        ${limb(a.s, a.e, 13)}${limb(a.e, a.w, 9)}
+        ${muscles.filter(m => arm(m[0])).map(m => muscle(...m)).join('')}
+        ${bell}
+        <path d="${a.move}" fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="${a.p1 === 'Core' ? '5 4' : 'none'}" stroke-linecap="round"/>
+        ${a.angle ? '<path d="M112 110H146 M134 110A30 30 0 0 0 130 94" fill="none" stroke="#fbbf24" stroke-width="1"/><text x="150" y="104" font-size="10" fill="#fbbf24">30°</text>' : ''}
+      </svg>`;
+    }
+
+    function showGuide(i) {
+      const g = GUIDES[i];
+      const name = EXERCISES[i];
+      const li = a => a.map(t => `<li>${t}</li>`).join('');
+      const box = document.getElementById('guide');
+      box.firstElementChild.innerHTML = `
+        <button class="secondary" onclick="document.getElementById('guide').close()">Close</button>
+        <h2 id="guideTitle" style="margin-top:12px;">${name}</h2>
+        <span class="badge" style="background:#fb923c;">Primary: ${ART[i].p1}</span>
+        <span class="badge" style="background:#a78bfa;">Secondary: ${ART[i].p2}</span>
+        ${figure(ART[i], name)}
+        <p class="hint">${ART[i].note}</p>
+        <h3>Setup</h3><ol>${li(g.setup)}</ol>
+        <h3>How to do it</h3><ol>${li(g.how)}</ol>
+        <h3>Common mistakes</h3><ul>${li(g.avoid)}</ul>
+        <h3>Easy swap</h3><div>${g.swap}</div>
+        <p class="muted">Start light, and stop if you feel sharp pain.</p>`;
+      box.showModal();
+      box.scrollTop = 0;
+    }
 
     // Fills in anything missing or malformed, for saved data and imported backups
     function normalize(s) {
@@ -190,7 +319,6 @@
       localStorage.setItem('fitstart_state', JSON.stringify(state));
     }
 
-    // Local date as YYYY-MM-DD
     function dayKey(daysAgo = 0) {
       const d = new Date();
       d.setDate(d.getDate() - daysAgo);
@@ -202,6 +330,8 @@
       return state.meals.reduce((t, m) => ({ cal: t.cal + m.cal, pro: t.pro + m.pro }), { cal: 0, pro: 0 });
     }
 
+    const onTarget = (cal, pro) => pro >= state.stats.pro && Math.abs(cal - state.stats.cal) <= state.stats.cal * 0.1;
+
     // Archives the previous day's meals. Returns true if the day changed.
     function rollover() {
       const today = dayKey();
@@ -212,16 +342,10 @@
         const old = state.history.find(h => h.date === state.date);
         const cal = t.cal + (old ? old.cal : 0);
         const pro = t.pro + (old ? old.pro : 0);
-        const calTarget = state.stats.cal;
-        const proTarget = state.stats.pro;
         state.history = state.history.filter(h => h.date !== state.date);
-        state.history.push({
-          date: state.date, cal, pro, calTarget, proTarget,
-          hit: pro >= proTarget && Math.abs(cal - calTarget) <= calTarget * 0.1
-        });
+        state.history.push({ date: state.date, cal, pro, calTarget: state.stats.cal, proTarget: state.stats.pro, hit: onTarget(cal, pro) });
         state.history.sort((a, b) => a.date.localeCompare(b.date));
         state.history = state.history.slice(-30);
-        state.meals = [];
       }
       if (changed) state.meals = [];
       state.date = today;
@@ -234,15 +358,12 @@
       state.history.forEach(h => { days[h.date] = h; });
       if (state.meals.length) {
         const t = totals();
-        const target = state.stats;
-        days[dayKey()] = { ...t, hit: t.pro >= target.pro && Math.abs(t.cal - target.cal) <= target.cal * 0.1 };
+        days[dayKey()] = { ...t, hit: onTarget(t.cal, t.pro) };
       }
-
       let i = days[dayKey()] ? 0 : 1;
       let streak = 0;
       while (days[dayKey(i)]) { streak++; i++; }
       document.getElementById('streak').textContent = `${streak} day${streak === 1 ? '' : 's'}`;
-
       document.getElementById('historyList').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(n => {
         const d = days[dayKey(n)];
         const date = new Date();
@@ -441,9 +562,9 @@
       ).join('') || '<div class="muted">No meals logged yet.</div>';
 
       const exList = document.getElementById('exerciseList');
-      exList.innerHTML = EXERCISES.map(ex => {
+      exList.innerHTML = EXERCISES.map((ex, i) => {
         const checked = state.picks.includes(ex) ? 'checked' : '';
-        return `<label class="check"><input type="checkbox" ${checked} onchange="toggleExercise('${ex.replace(/'/g, "\\'")}')" /> ${ex}</label>`;
+        return `<div class="ex"><label class="check"><input type="checkbox" ${checked} onchange="toggleExercise('${ex}')" /> ${ex}</label><button class="secondary" aria-label="How to do ${ex}" onclick="showGuide(${i})">Guide</button></div>`;
       }).join('');
 
       document.getElementById('scheduleText').textContent = state.schedule;
@@ -461,6 +582,9 @@
       renderHistory();
     }
 
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+    }
     // iPhone home-screen icon needs a PNG, so draw one here
     function setAppleIcon() {
       const c = document.createElement('canvas');
@@ -475,14 +599,9 @@
       document.getElementById('appleIcon').href = c.toDataURL('image/png');
     }
 
-    // A home-screen app can stay open overnight, so check again when it returns
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && rollover()) render();
     });
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
-    }
     setAppleIcon();
     rollover();
     render();
