@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'fitstart-';
-const CACHE_NAME = CACHE_PREFIX + 'v9';
+const CACHE_NAME = CACHE_PREFIX + 'v14';
 const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (e) => {
@@ -8,7 +8,7 @@ self.addEventListener('install', (e) => {
       .then(async (cache) => {
         const fresh = (url) => new Request(url, { cache: 'reload' });
         await cache.addAll(ASSETS.map(fresh));
-        for (const url of ['./manifest.json', './icon-192.png', './icon-512.png']) {
+        for (const url of ['./manifest.json', './icon-192.png', './icon-512.png', './assets/hero.jpg', './assets/train.jpg']) {
           await cache.add(fresh(url)).catch(() => {});
         }
       })
