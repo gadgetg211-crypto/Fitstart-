@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#10b981" />
+  <meta name="theme-color" content="#102C40" />
   <meta name="apple-mobile-web-app-title" content="FitStart" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%230f172a'/%3E%3Cg fill='%2310b981'%3E%3Crect x='170' y='236' width='172' height='40'/%3E%3Crect x='130' y='166' width='48' height='180' rx='16'/%3E%3Crect x='334' y='166' width='48' height='180' rx='16'/%3E%3Crect x='92' y='200' width='38' height='112' rx='14'/%3E%3Crect x='382' y='200' width='38' height='112' rx='14'/%3E%3C/g%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" id="appleIcon" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>FitStart — Beginner Fitness & Nutrition</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #10b981;
-      --border: #334155;
+      --bg: #102C40;
+      --card: rgba(255,255,255,.08);
+      --text: #F7FAFC;
+      --muted: #c3d1dc;
+      --accent: #DBFF00;
+      --border: rgba(255,255,255,.12);
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 64px; }
@@ -28,7 +28,7 @@
       width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
       background: #0f172a; color: var(--text); font-size: 14px;
     }
-    button { background: var(--accent); color: #052e16; font-weight: 700; border: none; cursor: pointer; }
+    button { background: var(--accent); color: #102C40; font-weight: 700; border: none; cursor: pointer; }
     button.secondary { background: #334155; color: var(--text); }
     .row { display: flex; gap: 8px; margin-top: 8px; }
     .stat-num { font-size: 22px; font-weight: 800; color: var(--accent); }
@@ -57,10 +57,29 @@
     dialog h3 { margin: 14px 0 4px; }
     dialog ul, dialog ol { margin: 0; padding-left: 20px; }
     dialog svg { width: 100%; background: var(--bg); border-radius: 8px; margin-top: 10px; }
-    .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: #052e16; font-size: 12px; font-weight: 700; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: #102C40; font-size: 12px; font-weight: 700; }
+    html, body { height: 100%; }
+    body { padding: 0; overflow: hidden; }
+    .card { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 32px rgba(0,0,0,.3); border-radius: 16px; }
+    input, select { background: rgba(0,0,0,.22); }
+    select option { background: #102C40; }
+    input[type=checkbox] { accent-color: var(--accent); }
+    button.secondary, button.del { background: rgba(255,255,255,.14); }
+    dialog { background: #17384f; }
+    #view { height: 100%; overflow: hidden; }
+    .track { display: flex; height: 100%; transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1); }
+    .page { flex: 0 0 100%; min-width: 0; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top)) 16px 110px; }
+    nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(16,44,64,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--border); }
+    nav button { flex: 1; background: none; color: var(--muted); font-size: 12px; padding: 4px; }
+    nav button[aria-current=page] { color: var(--accent); box-shadow: inset 0 3px var(--accent); }
+    nav svg { display: block; margin: 0 auto 2px; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+    #restTime { text-align: center; font-size: 44px; }
+    button.on { outline: 2px solid var(--accent); }
   </style>
 </head>
 <body>
+  <main id="view"><div class="track" id="track">
+  <section class="page">
   <h1>FitStart</h1>
   <p class="muted">Beginner calorie, protein, workout, and schedule tracker (saved on this phone).</p>
 
@@ -95,6 +114,16 @@
   </div>
 
   <div class="card">
+    <h2>What Beginners Miss</h2>
+    <label class="check"><input type="checkbox" class="tip" /> Hit protein consistently before chasing fancy supplements.</label>
+    <label class="check"><input type="checkbox" class="tip" /> Track reps/weight so you apply progressive overload.</label>
+    <label class="check"><input type="checkbox" class="tip" /> Warm up with light sets, not max effort on set 1.</label>
+    <label class="check"><input type="checkbox" class="tip" /> Sleep 7–9 hours—muscle grows during recovery, not just lifting.</label>
+  </div>
+
+  </section>
+  <section class="page">
+  <div class="card">
     <h2>2. Log Food Today</h2>
     <div class="grid">
       <div><label for="foodName">Food Name</label><input id="foodName" placeholder="Chicken & rice" /></div>
@@ -121,12 +150,10 @@
     <div class="row">
       <button class="secondary" onclick="resetMeals()">Reset Today's Meals</button>
     </div>
-    <h3 style="margin-top:16px;">Streak & Recent Days</h3>
-    <div class="muted">Current streak: <strong id="streak">0</strong></div>
-    <div id="historyList"></div>
-    <div class="muted">✅ = protein target met and calories within 10% of target</div>
   </div>
 
+  </section>
+  <section class="page">
   <div class="card">
     <h2>3. Gym Exercises & Schedule</h2>
     <div id="exerciseList"></div>
@@ -138,6 +165,21 @@
   </div>
 
   <div class="card">
+    <h2>Rest Timer</h2>
+    <div class="row">
+      <button class="secondary" data-rest="60" onclick="setRest(60)">60s</button>
+      <button class="secondary" data-rest="90" onclick="setRest(90)">90s</button>
+      <button class="secondary" data-rest="120" onclick="setRest(120)">120s</button>
+    </div>
+    <div class="stat-num" id="restTime" role="timer"></div>
+    <div class="row">
+      <button id="restBtn" onclick="toggleRest()">Start</button>
+      <button class="secondary" onclick="setRest(restLength)">Reset</button>
+    </div>
+    <label class="check"><input type="checkbox" id="restAuto" onchange="state.restAuto = this.checked; persist()" /> Auto-start after saving a lift</label>
+  </div>
+
+  <div class="card">
     <h2>3b. Weight & Lift Log</h2>
     <div class="grid">
       <div><label for="logBody">Body Weight (lbs)</label><input id="logBody" type="number" step="0.1" placeholder="160" /></div>
@@ -145,6 +187,7 @@
       <div><label for="logWeight">Weight (lbs)</label><input id="logWeight" type="number" step="0.5" placeholder="40" /></div>
       <div><label for="logSets">Sets x Reps</label><input id="logSets" placeholder="3x10" /></div>
     </div>
+    <p class="hint" id="lastLift" hidden></p>
     <div class="row">
       <button onclick="addLiftLog()">+ Save Log</button>
       <button class="secondary" onclick="resetLiftLog()">Clear Log</button>
@@ -153,12 +196,13 @@
     <div id="liftList" style="margin-top:8px;"></div>
   </div>
 
+  </section>
+  <section class="page">
   <div class="card">
-    <h2>4. What Beginners Miss</h2>
-    <label class="check"><input type="checkbox" class="tip" /> Hit protein consistently before chasing fancy supplements.</label>
-    <label class="check"><input type="checkbox" class="tip" /> Track reps/weight so you apply progressive overload.</label>
-    <label class="check"><input type="checkbox" class="tip" /> Warm up with light sets, not max effort on set 1.</label>
-    <label class="check"><input type="checkbox" class="tip" /> Sleep 7–9 hours—muscle grows during recovery, not just lifting.</label>
+    <h2>4. Streak & History</h2>
+    <div class="muted">Current streak: <strong id="streak">0</strong></div>
+    <div id="historyList"></div>
+    <div class="muted">✅ = protein target met and calories within 10% of target</div>
   </div>
 
   <div class="card">
@@ -170,9 +214,17 @@
     <input id="importFile" type="file" accept=".json,application/json" onchange="importBackup(this)" hidden />
   </div>
 
-  <dialog id="guide" aria-labelledby="guideTitle" onclick="if (event.target === this) this.close()"><div></div></dialog>
+  </section>
+  </div></main>
+  <nav>
+    <button onclick="showTab(0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>Stats</button>
+    <button onclick="showTab(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6a2 2 0 004 0V3M8 3v18M18 21V3c-3 2-4 6-3 10h3"/></svg>Food</button>
+    <button onclick="showTab(2)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg>Workouts</button>
+    <button onclick="showTab(3)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4zM4 10h16M8 3v4M16 3v4"/></svg>History</button>
+  </nav>
 
-  <script>
+  <dialog id="guide" aria-labelledby="guideTitle" onclick="if (event.target === this) this.close()"><div></div></dialog>
+    <script>
     const EXERCISES = [
       'Goblet Squat (3x8-12)',
       'Push-Ups or Bench Press (3x8-12)',
@@ -183,7 +235,7 @@
       'Incline Dumbbell Press (3x8-12)'
     ];
 
-    // gear = equipment (grey), body = figure (white), path = movement (green)
+    // gear = equipment (grey), body = figure (white), path = movement
     const GUIDES = [
       { muscle: 'Quads & glutes', head: [92, 34], gear: 'M50 128H170 M106 58h16v16h-16z', body: 'M94 45L86 82L118 92L104 126 M92 54L100 76L112 64', path: 'M150 55V100l-6-8m6 8l6-8',
         setup: ['No bench or machine needed. Pick a light dumbbell.', 'Hold one end upright against your chest, palms under the top, elbows down.', 'Feet about shoulder-width, toes turned slightly out.'],
@@ -274,7 +326,7 @@
         ${limb(a.s, a.e, 13)}${limb(a.e, a.w, 9)}
         ${muscles.filter(m => arm(m[0])).map(m => muscle(...m)).join('')}
         ${bell}
-        <path d="${a.move}" fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="${a.p1 === 'Core' ? '5 4' : 'none'}" stroke-linecap="round"/>
+        <path d="${a.move}" fill="none" stroke="#DBFF00" stroke-width="2.5" stroke-dasharray="${a.p1 === 'Core' ? '5 4' : 'none'}" stroke-linecap="round"/>
         ${a.angle ? '<path d="M112 110H146 M134 110A30 30 0 0 0 130 94" fill="none" stroke="#fbbf24" stroke-width="1"/><text x="150" y="104" font-size="10" fill="#fbbf24">30°</text>' : ''}
       </svg>`;
     }
@@ -482,10 +534,61 @@
     function setBar(barId, statusId, label, total, target, color, overColor, unit) {
       const bar = document.getElementById(barId);
       bar.style.width = (target > 0 ? Math.min(100, total / target * 100) : 0) + '%';
-      bar.style.background = total > target ? overColor : total === target ? '#10b981' : color;
+      bar.style.background = total > target ? overColor : total === target ? '#DBFF00' : color;
       const diff = Math.round((target - total) * 10) / 10;
       document.getElementById(statusId).textContent =
         `${label}: ` + (diff >= 0 ? `${diff}${unit} remaining` : `over by ${-diff}${unit}`);
+    }
+
+    function showTab(n) {
+      document.getElementById('track').style.transform = `translateX(-${n * 100}%)`;
+      document.querySelectorAll('.page').forEach((p, i) => { p.inert = i !== n; });
+      document.querySelectorAll('nav button').forEach((b, i) => {
+        if (i === n) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      });
+    }
+
+    // Overload cue from the latest entry with the same exercise name
+    function showLastLift() {
+      const name = document.getElementById('logExercise').value.trim().toLowerCase();
+      const all = state.logs.filter(l => l.exercise);
+      const last = all.filter(l => !name || l.exercise.toLowerCase() === name).pop();
+      const el = document.getElementById('lastLift');
+      el.hidden = !last;
+      if (last) el.textContent = `Last lift: ${[last.exercise, last.weight && last.weight + ' lbs', last.sets].filter(Boolean).join(' · ')}. If every rep felt solid, add one rep or a little weight.`;
+    }
+
+    let restLength = 90, restLeft = 90, restEnd = 0, restId = 0, audio;
+    function drawRest() {
+      document.getElementById('restTime').textContent = `${Math.floor(restLeft / 60)}:${String(restLeft % 60).padStart(2, '0')}`;
+      document.getElementById('restBtn').textContent = restId ? 'Pause' : 'Start';
+      document.querySelectorAll('[data-rest]').forEach(b => b.classList.toggle('on', Number(b.dataset.rest) === restLength));
+    }
+    function stopRest() { clearInterval(restId); restId = 0; }
+    function setRest(sec) { stopRest(); restLength = restLeft = sec; drawRest(); }
+    function beep() {
+      if (!audio) return;
+      [0, 0.3, 0.6].forEach(t => {
+        const o = audio.createOscillator();
+        o.frequency.value = 880;
+        o.connect(audio.destination);
+        o.start(audio.currentTime + t);
+        o.stop(audio.currentTime + t + 0.18);
+      });
+    }
+    function toggleRest() {
+      if (restId) { stopRest(); return drawRest(); }
+      // Audio must be unlocked by a tap
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) { audio = audio || new Ctx(); audio.resume(); }
+      if (!restLeft) restLeft = restLength;
+      restEnd = Date.now() + restLeft * 1000;
+      restId = setInterval(() => {
+        restLeft = Math.max(0, Math.ceil((restEnd - Date.now()) / 1000));
+        if (!restLeft) { stopRest(); beep(); }
+        drawRest();
+      }, 250);
+      drawRest();
     }
 
     function addLiftLog() {
@@ -499,6 +602,7 @@
       const empty = !newBody && !exercise && !weight && !sets;
       document.getElementById('liftHint').hidden = !empty;
       if (empty) return;
+      if (state.restAuto && exercise) { setRest(restLength); toggleRest(); }
       state.logs.push({ date: new Date().toLocaleDateString(), body, exercise, weight, sets });
       ['logBody', 'logExercise', 'logWeight', 'logSets'].forEach(id => {
         document.getElementById(id).value = '';
@@ -553,8 +657,8 @@
       document.getElementById('calLogged').textContent = calSum;
       document.getElementById('proLogged').textContent = proSum;
 
-      setBar('calBar', 'calStatus', 'Calories', calSum, state.stats.cal, '#38bdf8', '#f59e0b', ' kcal');
-      setBar('proBar', 'proStatus', 'Protein', proSum, state.stats.pro, '#a78bfa', '#10b981', 'g');
+      setBar('calBar', 'calStatus', 'Calories', calSum, state.stats.cal, '#DBFF00', '#f59e0b', ' kcal');
+      setBar('proBar', 'proStatus', 'Protein', proSum, state.stats.pro, '#DBFF00', '#DBFF00', 'g');
 
       const foodList = document.getElementById('foodList');
       foodList.innerHTML = state.meals.map((m, i) =>
@@ -564,7 +668,7 @@
       const exList = document.getElementById('exerciseList');
       exList.innerHTML = EXERCISES.map((ex, i) => {
         const checked = state.picks.includes(ex) ? 'checked' : '';
-        return `<div class="ex"><label class="check"><input type="checkbox" ${checked} onchange="toggleExercise('${ex}')" /> ${ex}</label><button class="secondary" aria-label="How to do ${ex}" onclick="showGuide(${i})">Guide</button></div>`;
+        return `<div class="ex"><label class="check"><input type="checkbox" ${checked} onchange="toggleExercise('${ex}')" /> ${ex}</label><button class="secondary" aria-label="How to do ${ex}" onclick="showGuide(${i})">? Guide</button></div>`;
       }).join('');
 
       document.getElementById('scheduleText').textContent = state.schedule;
@@ -580,32 +684,22 @@
 
       renderLiftLogs();
       renderHistory();
+      showLastLift();
+      document.getElementById('restAuto').checked = Boolean(state.restAuto);
     }
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
     }
-    // iPhone home-screen icon needs a PNG, so draw one here
-    function setAppleIcon() {
-      const c = document.createElement('canvas');
-      c.width = c.height = 512;
-      const g = c.getContext('2d');
-      if (!g) return;
-      g.fillStyle = '#0f172a';
-      g.fillRect(0, 0, 512, 512);
-      g.fillStyle = '#10b981';
-      [[170, 236, 172, 40], [130, 166, 48, 180], [334, 166, 48, 180], [92, 200, 38, 112], [382, 200, 38, 112]]
-        .forEach(r => g.fillRect(...r));
-      document.getElementById('appleIcon').href = c.toDataURL('image/png');
-    }
-
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && rollover()) render();
     });
-    setAppleIcon();
     rollover();
     render();
     prefillBody();
+    document.getElementById('logExercise').addEventListener('input', showLastLift);
+    drawRest();
+    showTab(0);
   </script>
 </body>
 </html>
