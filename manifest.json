@@ -5,12 +5,32 @@
   "start_url": "/Fitstart-/",
   "scope": "/Fitstart-/",
   "display": "standalone",
-  "background_color": "#102C40",
-  "theme_color": "#102C40",
+  "background_color": "#070709",
+  "theme_color": "#070709",
   "icons": [
-    { "src": "/Fitstart-/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/Fitstart-/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/Fitstart-/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/Fitstart-/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/Fitstart-/icon-red-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/Fitstart-/icon-red-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/Fitstart-/icon-red-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/Fitstart-/icon-red-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
