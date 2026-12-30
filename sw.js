@@ -1,12 +1,15 @@
 const CACHE_PREFIX = 'fitstart-';
-const CACHE_NAME = CACHE_PREFIX + 'v5';
+const CACHE_NAME = CACHE_PREFIX + 'v6';
 const ASSETS = ['./', './index.html'];
+const fresh = (url) => new Request(url, { cache: 'reload' });
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE_NAME)
-      // 'reload' skips the browser's HTTP cache so we store fresh copies
-      .then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
+      .then(async (cache) => {
+        await cache.addAll(ASSETS.map(fresh));
+        await cache.add(fresh('./manifest.json')).catch(() => {});
+      })
       .then(() => self.skipWaiting())
   );
 });
