@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#10b981" />
+  <meta name="apple-mobile-web-app-title" content="FitStart" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%230f172a'/%3E%3Cg fill='%2310b981'%3E%3Crect x='170' y='236' width='172' height='40'/%3E%3Crect x='130' y='166' width='48' height='180' rx='16'/%3E%3Crect x='334' y='166' width='48' height='180' rx='16'/%3E%3Crect x='92' y='200' width='38' height='112' rx='14'/%3E%3Crect x='382' y='200' width='38' height='112' rx='14'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" id="appleIcon" />
   <title>FitStart — Beginner Fitness & Nutrition</title>
   <style>
     :root {
@@ -109,6 +112,10 @@
     <div class="row">
       <button class="secondary" onclick="resetMeals()">Reset Today's Meals</button>
     </div>
+    <h3 style="margin-top:16px;">Streak & Recent Days</h3>
+    <div class="muted">Current streak: <strong id="streak">0</strong></div>
+    <div id="historyList"></div>
+    <div class="muted">✅ = protein target met and calories within 10% of target</div>
   </div>
 
   <div class="card">
@@ -145,6 +152,15 @@
     <label class="check"><input type="checkbox" class="tip" /> Sleep 7–9 hours—muscle grows during recovery, not just lifting.</label>
   </div>
 
+  <div class="card">
+    <h2>5. Data Backup</h2>
+    <div class="row">
+      <button onclick="exportBackup()">Export Backup</button>
+      <button class="secondary" onclick="document.getElementById('importFile').click()">Import Backup</button>
+    </div>
+    <input id="importFile" type="file" accept=".json,application/json" onchange="importBackup(this)" hidden />
+  </div>
+
   <script>
     const EXERCISES = [
       'Goblet Squat (3x8-12)',
@@ -155,16 +171,121 @@
       'Plank (3x30-45s)'
     ];
 
-    const state = JSON.parse(localStorage.getItem('fitstart_state') || '{}');
-    state.stats = state.stats || { weight: 160, height: 69, age: 18, goal: 'recomp', cal: 2200, pro: 130 };
-    state.meals = state.meals || [];
-    state.picks = state.picks || ['Goblet Squat (3x8-12)', 'Push-Ups or Bench Press (3x8-12)', 'Lat Pulldown or Dumbbell Row (3x10-12)'];
-    state.schedule = state.schedule || '3-Day Full Body (Mon / Wed / Fri)';
-    state.tips = state.tips || [false, false, false, false];
-    state.logs = Array.isArray(state.logs) ? state.logs : [];
+    // Fills in anything missing or malformed, for saved data and imported backups
+    function normalize(s) {
+      const list = v => Array.isArray(v) ? v.filter(x => x != null) : null;
+      s.stats = { weight: 160, height: 69, age: 18, goal: 'recomp', cal: 2200, pro: 130, ...s.stats };
+      s.meals = (list(s.meals) || []).map(m => ({ name: String(m.name ?? 'Meal'), cal: Number(m.cal) || 0, pro: Number(m.pro) || 0 }));
+      s.picks = list(s.picks) || EXERCISES.slice(0, 3);
+      s.schedule = s.schedule || '3-Day Full Body (Mon / Wed / Fri)';
+      s.tips = Array.isArray(s.tips) ? s.tips : [false, false, false, false];
+      s.logs = list(s.logs) || [];
+      s.history = (list(s.history) || []).filter(h => /^\d{4}-\d{2}-\d{2}$/.test(h.date)).slice(-30);
+      return s;
+    }
+
+    const state = normalize(JSON.parse(localStorage.getItem('fitstart_state') || '{}'));
 
     function persist() {
       localStorage.setItem('fitstart_state', JSON.stringify(state));
+    }
+
+    // Local date as YYYY-MM-DD
+    function dayKey(daysAgo = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      const two = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+    }
+
+    function totals() {
+      return state.meals.reduce((t, m) => ({ cal: t.cal + m.cal, pro: t.pro + m.pro }), { cal: 0, pro: 0 });
+    }
+
+    // Archives the previous day's meals. Returns true if the day changed.
+    function rollover() {
+      const today = dayKey();
+      if (state.date === today) return false;
+      const changed = Boolean(state.date);
+      if (changed && state.meals.length) {
+        const t = totals();
+        const old = state.history.find(h => h.date === state.date);
+        const cal = t.cal + (old ? old.cal : 0);
+        const pro = t.pro + (old ? old.pro : 0);
+        const calTarget = state.stats.cal;
+        const proTarget = state.stats.pro;
+        state.history = state.history.filter(h => h.date !== state.date);
+        state.history.push({
+          date: state.date, cal, pro, calTarget, proTarget,
+          hit: pro >= proTarget && Math.abs(cal - calTarget) <= calTarget * 0.1
+        });
+        state.history.sort((a, b) => a.date.localeCompare(b.date));
+        state.history = state.history.slice(-30);
+        state.meals = [];
+      }
+      if (changed) state.meals = [];
+      state.date = today;
+      persist();
+      return changed;
+    }
+
+    function renderHistory() {
+      const days = {};
+      state.history.forEach(h => { days[h.date] = h; });
+      if (state.meals.length) {
+        const t = totals();
+        const target = state.stats;
+        days[dayKey()] = { ...t, hit: t.pro >= target.pro && Math.abs(t.cal - target.cal) <= target.cal * 0.1 };
+      }
+
+      let i = days[dayKey()] ? 0 : 1;
+      let streak = 0;
+      while (days[dayKey(i)]) { streak++; i++; }
+      document.getElementById('streak').textContent = `${streak} day${streak === 1 ? '' : 's'}`;
+
+      document.getElementById('historyList').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(n => {
+        const d = days[dayKey(n)];
+        const date = new Date();
+        date.setDate(date.getDate() - n);
+        const label = n === 0 ? 'Today' : date.toLocaleDateString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' });
+        const value = d ? `${d.hit ? '✅ ' : ''}${esc(d.cal)} kcal · ${esc(d.pro)}g` : '—';
+        return `<div class="item"><span>${esc(label)}</span><span>${value}</span></div>`;
+      }).join('');
+    }
+
+    function exportBackup() {
+      rollover();
+      const stamp = `${dayKey()}-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}`;
+      const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fitstart-backup-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    async function importBackup(input) {
+      const file = input.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data || !data.stats || !Array.isArray(data.meals)) throw new Error('Not a FitStart backup');
+        if (!confirm('Replace all current FitStart data with this backup?')) return;
+        const clean = normalize(data);
+        Object.keys(state).forEach(k => delete state[k]);
+        Object.assign(state, clean);
+        persist();
+        rollover();
+        render();
+        document.getElementById('logBody').value = '';
+        prefillBody();
+      } catch (err) {
+        alert('Could not import that file. Choose a FitStart backup (.json).');
+      } finally {
+        input.value = '';
+      }
     }
 
     // Keeps typed text from being read as HTML
@@ -178,6 +299,7 @@
       const height = Number(document.getElementById('height').value) || 69;
       const age = Number(document.getElementById('age').value) || 18;
       const goal = document.getElementById('goal').value;
+      rollover();
       const base = Math.round(weight * 14);
       const cal = goal === 'bulk' ? base + 300 : goal === 'cut' ? Math.max(1400, base - 400) : base;
       const pro = Math.round(weight * 0.8);
@@ -190,6 +312,7 @@
       const name = (document.getElementById('foodName').value || 'Meal').trim();
       const cal = Number(document.getElementById('foodCal').value) || 0;
       const pro = Number(document.getElementById('foodPro').value) || 0;
+      rollover();
       state.meals.push({ name, cal, pro });
       document.getElementById('foodName').value = '';
       document.getElementById('foodCal').value = '';
@@ -199,12 +322,14 @@
     }
 
     function quickAdd(name, cal, pro) {
+      rollover();
       state.meals.push({ name, cal, pro });
       persist();
       render();
     }
 
     function resetMeals() {
+      if (rollover()) return render();
       if (!state.meals.length || !confirm("Reset all of today's meals?")) return;
       state.meals = [];
       persist();
@@ -212,6 +337,7 @@
     }
 
     function deleteMeal(i) {
+      if (rollover()) return render();
       state.meals.splice(i, 1);
       persist();
       render();
@@ -302,8 +428,7 @@
       document.getElementById('calTarget').textContent = state.stats.cal;
       document.getElementById('proTarget').textContent = state.stats.pro + 'g';
 
-      const calSum = state.meals.reduce((a, b) => a + b.cal, 0);
-      const proSum = state.meals.reduce((a, b) => a + b.pro, 0);
+      const { cal: calSum, pro: proSum } = totals();
       document.getElementById('calLogged').textContent = calSum;
       document.getElementById('proLogged').textContent = proSum;
 
@@ -333,11 +458,33 @@
       });
 
       renderLiftLogs();
+      renderHistory();
     }
+
+    // iPhone home-screen icon needs a PNG, so draw one here
+    function setAppleIcon() {
+      const c = document.createElement('canvas');
+      c.width = c.height = 512;
+      const g = c.getContext('2d');
+      if (!g) return;
+      g.fillStyle = '#0f172a';
+      g.fillRect(0, 0, 512, 512);
+      g.fillStyle = '#10b981';
+      [[170, 236, 172, 40], [130, 166, 48, 180], [334, 166, 48, 180], [92, 200, 38, 112], [382, 200, 38, 112]]
+        .forEach(r => g.fillRect(...r));
+      document.getElementById('appleIcon').href = c.toDataURL('image/png');
+    }
+
+    // A home-screen app can stay open overnight, so check again when it returns
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && rollover()) render();
+    });
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
     }
+    setAppleIcon();
+    rollover();
     render();
     prefillBody();
   </script>
