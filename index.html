@@ -34,6 +34,18 @@
     .item:last-child { border-bottom: none; }
     .check { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; font-size: 14px; color: var(--text); }
     .check input { width: auto; margin-top: 3px; }
+    input, select, button { min-height: 44px; min-width: 0; font-size: 16px; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    .row > * { flex: 1; min-width: 0; }
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stats .full { grid-column: 1 / -1; }
+    .check { min-height: 40px; align-items: center; margin-bottom: 4px; }
+    .check input { width: 20px; height: 20px; min-height: 0; flex: none; margin: 0; }
+    .item > span:first-child { flex: 1; min-width: 0; }
+    button.del { width: 40px; min-height: 40px; flex: none; padding: 0; background: #334155; color: var(--text); font-size: 20px; }
+    .bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin: 4px 0 10px; }
+    .bar div { height: 100%; width: 0; }
+    .hint { color: #fbbf24; font-size: 13px; margin: 8px 0 0; }
   </style>
 </head>
 <body>
@@ -42,11 +54,11 @@
 
   <div class="card">
     <h2>1. Stats & Daily Targets</h2>
-    <div class="grid">
+    <div class="grid stats">
       <div><label for="weight">Weight (lbs)</label><input id="weight" type="number" placeholder="160" /></div>
       <div><label for="height">Height (in)</label><input id="height" type="number" placeholder="69" /></div>
       <div><label for="age">Age</label><input id="age" type="number" placeholder="18" /></div>
-      <div>
+      <div class="full">
         <label for="goal">Goal</label>
         <select id="goal">
           <option value="recomp">Lean / Recomp</option>
@@ -89,6 +101,10 @@
     <div style="margin-top:10px;" class="muted">
       Logged: <strong id="calLogged">0</strong> kcal · <strong id="proLogged">0</strong>g protein
     </div>
+    <div class="muted" id="calStatus" style="margin-top:10px;"></div>
+    <div class="bar"><div id="calBar"></div></div>
+    <div class="muted" id="proStatus"></div>
+    <div class="bar"><div id="proBar"></div></div>
     <div id="foodList" style="margin-top:8px;"></div>
     <div class="row">
       <button class="secondary" onclick="resetMeals()">Reset Today's Meals</button>
@@ -117,6 +133,7 @@
       <button onclick="addLiftLog()">+ Save Log</button>
       <button class="secondary" onclick="resetLiftLog()">Clear Log</button>
     </div>
+    <p class="hint" id="liftHint" role="status" hidden>Enter a lift or a new body weight first.</p>
     <div id="liftList" style="margin-top:8px;"></div>
   </div>
 
@@ -188,9 +205,40 @@
     }
 
     function resetMeals() {
+      if (!state.meals.length || !confirm("Reset all of today's meals?")) return;
       state.meals = [];
       persist();
       render();
+    }
+
+    function deleteMeal(i) {
+      state.meals.splice(i, 1);
+      persist();
+      render();
+    }
+
+    function deleteLiftLog(i) {
+      state.logs.splice(i, 1);
+      persist();
+      render();
+      prefillBody();
+    }
+
+    // Fills Body Weight from the latest entry, without overwriting typed text
+    function prefillBody() {
+      const input = document.getElementById('logBody');
+      if (input.value && input.value !== input.dataset.prefill) return;
+      const last = state.logs.slice().reverse().find(l => l.body);
+      input.value = input.dataset.prefill = last ? last.body : '';
+    }
+
+    function setBar(barId, statusId, label, total, target, color, overColor, unit) {
+      const bar = document.getElementById(barId);
+      bar.style.width = (target > 0 ? Math.min(100, total / target * 100) : 0) + '%';
+      bar.style.background = total > target ? overColor : total === target ? '#10b981' : color;
+      const diff = Math.round((target - total) * 10) / 10;
+      document.getElementById(statusId).textContent =
+        `${label}: ` + (diff >= 0 ? `${diff}${unit} remaining` : `over by ${-diff}${unit}`);
     }
 
     function addLiftLog() {
@@ -199,13 +247,18 @@
       const exercise = read('logExercise');
       const weight = read('logWeight');
       const sets = read('logSets');
-      if (!body && !exercise && !weight && !sets) return;
+      // A pre-filled body weight alone does not count as a new entry
+      const newBody = body && body !== document.getElementById('logBody').dataset.prefill;
+      const empty = !newBody && !exercise && !weight && !sets;
+      document.getElementById('liftHint').hidden = !empty;
+      if (empty) return;
       state.logs.push({ date: new Date().toLocaleDateString(), body, exercise, weight, sets });
       ['logBody', 'logExercise', 'logWeight', 'logSets'].forEach(id => {
         document.getElementById(id).value = '';
       });
       persist();
       render();
+      prefillBody();
     }
 
     function resetLiftLog() {
@@ -213,14 +266,16 @@
       state.logs = [];
       persist();
       render();
+      document.getElementById('logBody').value = '';
+      document.getElementById('liftHint').hidden = true;
     }
 
     function renderLiftLogs() {
-      document.getElementById('liftList').innerHTML = state.logs.slice().reverse().map(l => {
+      document.getElementById('liftList').innerHTML = state.logs.map((l, i) => {
         const lift = [l.exercise, l.weight && `${l.weight} lbs`, l.sets].filter(Boolean).join(' · ');
         const body = l.body ? `Body ${l.body} lbs` : '';
-        return `<div class="item"><span>${esc(lift || body)}<br><span class="muted">${esc(l.date)}</span></span><span>${lift ? esc(body) : ''}</span></div>`;
-      }).join('') || '<div class="muted">No lifts logged yet.</div>';
+        return `<div class="item"><span>${esc(lift || body)}<br><span class="muted">${esc(l.date)}</span></span><span>${lift ? esc(body) : ''}</span><button class="del" aria-label="Delete log entry" onclick="deleteLiftLog(${i})">×</button></div>`;
+      }).reverse().join('') || '<div class="muted">No lifts logged yet.</div>';
     }
 
     function toggleExercise(ex) {
@@ -252,9 +307,12 @@
       document.getElementById('calLogged').textContent = calSum;
       document.getElementById('proLogged').textContent = proSum;
 
+      setBar('calBar', 'calStatus', 'Calories', calSum, state.stats.cal, '#38bdf8', '#f59e0b', ' kcal');
+      setBar('proBar', 'proStatus', 'Protein', proSum, state.stats.pro, '#a78bfa', '#10b981', 'g');
+
       const foodList = document.getElementById('foodList');
-      foodList.innerHTML = state.meals.map(m =>
-        `<div class="item"><span>${esc(m.name)}</span><span>${esc(m.cal)} kcal · ${esc(m.pro)}g</span></div>`
+      foodList.innerHTML = state.meals.map((m, i) =>
+        `<div class="item"><span>${esc(m.name)}</span><span>${esc(m.cal)} kcal · ${esc(m.pro)}g</span><button class="del" aria-label="Delete meal" onclick="deleteMeal(${i})">×</button></div>`
       ).join('') || '<div class="muted">No meals logged yet.</div>';
 
       const exList = document.getElementById('exerciseList');
@@ -281,6 +339,7 @@
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
     }
     render();
+    prefillBody();
   </script>
 </body>
 </html>
