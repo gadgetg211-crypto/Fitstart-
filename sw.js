@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'fitstart-';
-const CACHE_NAME = CACHE_PREFIX + 'v4';
+const CACHE_NAME = CACHE_PREFIX + 'v5';
 const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (e) => {
