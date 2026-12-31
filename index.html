@@ -2,12 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <style>html { background: #070709; }</style>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('fitstart_theme') || 'dark'; } catch (e) {}</script>
+  <link rel="preload" as="image" href="./assets/cover.jpg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#070709" />
   <meta name="apple-mobile-web-app-title" content="FitStart" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="icon-red-192.png" />
-  <link rel="apple-touch-icon" href="icon-red-192.png" />
+  <link rel="icon" type="image/png" href="icon-wr-192.png" />
+  <link rel="apple-touch-icon" href="icon-wr-192.png" />
   <title>FitStart — Beginner Fitness & Nutrition</title>
   <style>
     :root { --bg:#070709; --card:#111216; --field:#181A20; --line:#262932; --text:#FFFFFF; --muted:#A1A1AA; --accent:#EF233C; --solid:#DC2626; }
@@ -103,12 +106,64 @@
     #splash > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     #splash > svg, #splash > strong { position: relative; }
     #splash > strong { text-shadow: 0 2px 16px #000; }
+    #splash > svg { animation: none; } #splash > img { opacity: 0; transition: opacity .3s; } #splash > img.ready { opacity: 1; }
+    #splash { color: #fff; animation-duration: .6s; }
+    .slides { padding: 10px 20px 18px; scroll-padding-inline: 20px; gap: 12px; }
+    .slides > button { flex-basis: 70%; min-width: 0; overflow-wrap: anywhere; }
+    #foodSlides > button { flex-basis: 156px !important; padding: 10px; }
+    #foodSlides > button, #moveSlides > button { animation: drift 5s ease-in-out infinite; }
+    .slides > button:nth-child(even) { animation-delay: -2.5s; }
+    @keyframes drift { 50% { transform: translateY(-6px); } }
+    body:has(dialog[open]) .slides > button { animation-play-state: paused; }
+    .food { position: relative; height: 104px; margin-bottom: 8px; border-radius: 14px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #262932; }
+    .food img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .ico { width: 30px; height: 30px; fill: none; stroke: #EF233C; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; margin-bottom: 8px; }
+    .jump { margin: -8px 0 18px; }
+    html[data-theme=light] { --bg:#F4F4F5; --card:#FFFFFF; --field:#F4F4F5; --line:#E4E4E7; --text:#111113; --muted:#52525B; background: #F4F4F5; color-scheme: light; }
+    html[data-theme=light] body { background: var(--bg); color: var(--text); }
+    html[data-theme=light] .card, html[data-theme=light] .slides > button:not(.del) { background: #fff; color: var(--text); }
+    html[data-theme=light] #today { background: linear-gradient(135deg, #fee2e2, #fff 75%); }
+    html[data-theme=light] nav button[aria-current=page] { color: var(--text); }
+    html[data-theme=light] .week b:not(.done) { color: var(--text); }
+    html[data-theme=light] .rings text { fill: var(--text); }
+    html[data-theme=light] .rings circle:first-child { stroke: var(--line); }
+    html[data-theme=light] .rings div:first-child circle + circle { stroke: #111113; }
+    html[data-theme=light] .awards .done { background: #fee2e2; }
+    html[data-theme=light] .hero, html[data-theme=light] .photo, html[data-theme=light] .food { color: #fff; }
+    html[data-theme=light] #toast { background: #111113; color: #fff; }
+    @media (prefers-reduced-motion: reduce) { #foodSlides > button, #moveSlides > button { animation: none; } }
+    html[data-theme=light] button:not(.secondary):not(.del) { color: #fff; }
+    html[data-theme=light] nav button:not(.secondary):not(.del) { color: var(--muted); }
+    html[data-theme=light] nav button[aria-current=page]:not(.del) { color: var(--text); }
+    html[data-theme=light] .slides > button:not(.secondary):not(.del) { color: var(--text); }
+    .demo { position: relative; aspect-ratio: 3/2; margin-top: 12px; border-radius: 18px; overflow: hidden; background: #111216; }
+    .demo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .demo img.end { animation: swap 2.6s ease-in-out infinite; }
+    .demo .badge { position: absolute; left: 10px; bottom: 10px; }
+    @keyframes swap { 0%, 38%, 100% { opacity: 0; } 52%, 88% { opacity: 1; } }
+    .thumb { display: block; width: 100%; aspect-ratio: 3/2; object-fit: cover; border-radius: 16px; }
+    .food { background: #fff; height: 120px; }
+    .food img { object-fit: contain; padding: 8px; }
+    .food.ok .ico { display: none; }
+    #lifeSlides > button { flex-basis: 80% !important; position: relative; height: 220px; padding: 0; overflow: hidden; }
+    #lifeSlides img { width: 100%; height: 100%; object-fit: cover; }
+    #lifeSlides b { position: absolute; inset: auto 0 0; padding: 50px 16px 14px; color: #fff; font-size: 22px; font-style: italic; background: linear-gradient(transparent, rgba(0,0,0,.85)); }
+    .score { font-size: 16px; color: var(--muted); } .score b { font-size: 64px; font-weight: 900; color: var(--text); }
+    .goal { margin-top: 8px; text-align: left; padding-left: 16px; }
+    .card { border-radius: 28px; }
+    h2::before { content: ""; display: inline-block; width: 4px; height: 14px; margin-right: 8px; border-radius: 2px; background: #EF233C; }
+    nav { left: 14px; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 6px; gap: 4px; border: 1px solid var(--line); border-radius: 26px; background: var(--card); box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+    nav button:not(.secondary):not(.del) { border: 0; border-radius: 20px; }
+    nav button[aria-current=page]:not(.secondary):not(.del), html[data-theme=light] nav button[aria-current=page]:not(.secondary):not(.del) { background: #DC2626; color: #fff; }
+    nav button[aria-current=page] svg { color: #fff; }
+    #toast { bottom: 110px; }
+    @media (prefers-reduced-motion: reduce) { .demo { aspect-ratio: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .demo img { position: static; aspect-ratio: 3/2; } .demo img.end { animation: none; } }
   </style>
 </head>
 <body>
   <div id="splash" aria-hidden="true">
-    <img src="./assets/cover.jpg" alt="" onerror="this.hidden = true" />
-    <svg viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#111216"/><g fill="#EF233C"><rect x="170" y="236" width="172" height="40"/><rect x="130" y="166" width="48" height="180" rx="16"/><rect x="334" y="166" width="48" height="180" rx="16"/><rect x="92" y="200" width="38" height="112" rx="14"/><rect x="382" y="200" width="38" height="112" rx="14"/></g></svg>
+    <img src="./assets/cover.jpg" alt="" decoding="sync" onload="this.classList.add('ready')" onerror="this.hidden = true" />
+    <svg viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#FFFFFF"/><g fill="#EF233C"><rect x="170" y="236" width="172" height="40"/><rect x="130" y="166" width="48" height="180" rx="16"/><rect x="334" y="166" width="48" height="180" rx="16"/><rect x="92" y="200" width="38" height="112" rx="14"/><rect x="382" y="200" width="38" height="112" rx="14"/></g></svg>
     <strong>FITSTART</strong>
   </div>
   <main id="view"><div class="track" id="track">
@@ -124,24 +179,29 @@
   </div>
 
   <div class="card" id="today"></div>
+  <div class="card" id="score"></div>
+  <h2>Healthy Living →</h2>
+  <div class="slides" id="lifeSlides"></div>
   <div class="card"><h2>Today's Rings</h2><div class="rings" id="rings"></div></div>
   <h2>Coach Cards · swipe →</h2>
   <div class="slides" id="tipSlides"></div>
   <div class="card"><h2>This Week</h2><div class="week" id="weekStrip"></div></div>
 
   <div class="card">
-    <h2>Bodyweight Trend</h2>
+    <h2>Latest Weigh-In</h2>
+    <p class="muted">Profile weight sets your targets. Weigh-ins track your trend.</p>
     <div class="row">
       <input id="bodyIn" type="number" step="0.1" aria-label="Body weight in lbs" placeholder="Weight (lbs)" />
       <button onclick="logBodyWeight()">+ Log Weight</button>
     </div>
     <div id="bodyTrend" style="margin-top:8px;"></div>
+    <div class="row"><button class="secondary" onclick="useWeighIn()">Use latest weigh-in for targets</button></div>
   </div>
 
   <div class="card">
     <h2>1. Stats & Daily Targets</h2>
     <div class="grid stats">
-      <div><label for="weight">Weight (lbs)</label><input id="weight" type="number" placeholder="160" /></div>
+      <div><label for="weight">Profile (lbs)</label><input id="weight" type="number" placeholder="160" /></div>
       <div><label for="height">Height (in)</label><input id="height" type="number" placeholder="69" /></div>
       <div><label for="age">Age</label><input id="age" type="number" placeholder="18" /></div>
       <div class="full">
@@ -179,6 +239,7 @@
   </section>
   <section class="page">
   <h1 class="title">Fuel</h1>
+  <div class="photo"><img loading="lazy" src="https://images.unsplash.com/photo-1467453678174-768ec283a940?auto=format&fit=crop&w=800&h=420&q=70" alt="" onerror="this.parentNode.hidden = true" /><b>Put color on your plate.</b></div>
   <h2>Tap a food to log it →</h2>
   <div class="slides" id="foodSlides"></div>
   <div class="card">
@@ -232,6 +293,7 @@
   </section>
   <section class="page">
   <h1 class="title">Train</h1>
+  <div class="row jump"><button class="secondary" onclick="jump('rmCard')">1RM &amp; Plates</button></div>
   <div class="card">
     <h2>Weekly Consistency & Readiness</h2>
     <div id="weekText"></div>
@@ -257,7 +319,7 @@
     <p class="muted" style="margin-top:10px;">Active Schedule: <strong id="scheduleText">3-Day Full Body (Mon / Wed / Fri)</strong></p>
   </div>
 
-  <div class="card">
+  <div class="card" id="rmCard">
     <h2>Estimated 1RM</h2>
     <div class="grid">
       <div><label for="rmWeight">Weight (lbs)</label><input id="rmWeight" type="number" oninput="calcMax()" /></div>
@@ -294,10 +356,11 @@
     <h2>3b. Weight & Lift Log</h2>
     <div class="grid">
       <div><label for="logBody">Body Weight (lbs)</label><input id="logBody" type="number" step="0.1" placeholder="160" /></div>
-      <div><label for="logExercise">Exercise</label><input id="logExercise" placeholder="Goblet Squat" /></div>
+      <div><label for="logExercise">Exercise</label><input id="logExercise" list="moves" placeholder="Goblet Squat" /></div>
       <div><label for="logWeight">Weight (lbs)</label><input id="logWeight" type="number" step="0.5" placeholder="40" /></div>
       <div><label for="logSets">Sets x Reps</label><input id="logSets" placeholder="3x10" /></div>
     </div>
+    <datalist id="moves"></datalist>
     <p class="hint" id="lastLift" hidden></p>
     <div class="row">
       <button onclick="addLiftLog()">+ Save Log</button>
@@ -310,11 +373,13 @@
   </section>
   <section class="page">
   <h1 class="title">Progress</h1>
+  <div class="photo"><img loading="lazy" src="https://images.unsplash.com/photo-1776518411187-de29b9b1bcc1?auto=format&fit=crop&w=800&h=420&q=70" alt="" onerror="this.parentNode.hidden = true" /><b>Show up again tomorrow.</b></div>
+  <div class="row jump"><button class="secondary" onclick="jump('backupCard')">Backup</button><button class="secondary" onclick="jump('settingsCard')">Settings</button></div>
   <div class="card">
     <h2>4. Streak & History</h2>
     <div class="muted">Current streak: <strong id="streak">0</strong></div>
     <div id="historyList"></div>
-    <div class="muted">⭐ = protein target met and calories within 10% of target</div>
+    <div class="muted">✓ = protein target met and calories within 10% of target</div>
   </div>
 
   <div class="card"><h2>Protein, Last 7 Days</h2><div class="chart" id="chart"></div></div>
@@ -325,7 +390,16 @@
     <div id="prList"></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="settingsCard">
+    <h2>Settings</h2>
+    <label>App color</label>
+    <div class="row">
+      <button class="secondary" data-pick="dark" onclick="setTheme('dark')">Black</button>
+      <button class="secondary" data-pick="light" onclick="setTheme('light')">White</button>
+    </div>
+  </div>
+
+  <div class="card" id="backupCard">
     <h2>5. Data Backup</h2>
     <div class="row">
       <button onclick="exportBackup()">Export Backup</button>
@@ -497,6 +571,15 @@
       </svg>`;
     }
 
+    // Photos: free-exercise-db (public domain), in the same order as EXERCISES
+    const SHOTS = ['Goblet_Squat','Barbell_Bench_Press_-_Medium_Grip','Wide-Grip_Lat_Pulldown','Romanian_Deadlift','Dumbbell_Shoulder_Press','Plank','Incline_Dumbbell_Press','Dumbbell_Bicep_Curl','Triceps_Pushdown','Butt_Lift_Bridge','Seated_Cable_Rows','Dumbbell_Rear_Lunge'];
+    const shot = (i, n) => `https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/${SHOTS[i]}/${n}.jpg`;
+    const demo = i => `<div class="demo"><img alt="Start position" src="${shot(i, 0)}" onerror="photoFail(this, ${i})" /><img class="end" alt="Finish position" src="${shot(i, 1)}" onerror="photoFail(this, ${i})" /><span class="badge">START ⇄ FINISH</span></div>`;
+    function photoFail(el, i) {
+      const box = el.classList.contains('thumb') ? el : el.closest('.demo');
+      if (box && box.parentNode) box.outerHTML = figure(ART[i], EXERCISES[i]);
+    }
+
     function showGuide(i) {
       const g = GUIDES[i];
       const name = EXERCISES[i];
@@ -507,7 +590,7 @@
         <h2 id="guideTitle" style="margin-top:12px;">${name}</h2>
         <span class="badge" style="background:#fb923c;color:#070709;">Primary: ${ART[i].p1}</span>
         <span class="badge" style="background:#A1A1AA;color:#070709;">Secondary: ${ART[i].p2}</span>
-        ${figure(ART[i], name)}
+        ${demo(i)}
         <p class="hint">${ART[i].note}</p>
         <h3>Setup</h3><ol>${li(g.setup)}</ol>
         <h3>How to do it</h3><ol>${li(g.how)}</ol>
@@ -550,7 +633,7 @@
     }
 
     function totals() {
-      return state.meals.reduce((t, m) => ({ cal: t.cal + m.cal, pro: t.pro + m.pro }), { cal: 0, pro: 0 });
+      return state.meals.reduce((t, m) => ({ cal: t.cal + m.cal, pro: t.pro + m.pro, carb: t.carb + (m.carb || 0), fat: t.fat + (m.fat || 0) }), { cal: 0, pro: 0, carb: 0, fat: 0 });
     }
 
     const onTarget = (cal, pro) => pro >= state.stats.pro && Math.abs(cal - state.stats.cal) <= state.stats.cal * 0.1;
@@ -566,7 +649,7 @@
         const cal = t.cal + (old ? old.cal : 0);
         const pro = t.pro + (old ? old.pro : 0);
         state.history = state.history.filter(h => h.date !== state.date);
-        state.history.push({ date: state.date, cal, pro, calTarget: state.stats.cal, proTarget: state.stats.pro, hit: onTarget(cal, pro) });
+        state.history.push({ date: state.date, cal, pro, carb: t.carb + ((old && old.carb) || 0), fat: t.fat + ((old && old.fat) || 0), calTarget: state.stats.cal, proTarget: state.stats.pro, hit: onTarget(cal, pro) });
         state.history.sort((a, b) => a.date.localeCompare(b.date));
         state.history = state.history.slice(-30);
       }
@@ -592,7 +675,7 @@
         const date = new Date();
         date.setDate(date.getDate() - n);
         const label = n === 0 ? 'Today' : date.toLocaleDateString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' });
-        const value = d ? `${d.hit ? '⭐ ' : ''}${esc(d.cal)} kcal · ${esc(d.pro)}g` : '—';
+        const value = d ? `${d.hit ? '✓ ' : ''}${esc(d.cal)} kcal · ${esc(d.pro)}g${d.carb ? ` · C ${esc(d.carb)}` : ''}${d.fat ? ` · F ${esc(d.fat)}` : ''}` : '—';
         return `<div class="item"><span>${esc(label)}</span><span>${value}</span></div>`;
       }).join('');
     }
@@ -745,7 +828,7 @@
       const el = id => document.getElementById(id);
       const row = (a, b) => `<div class="item"><span>${a}</span><span>${b}</span></div>`;
       const t = totals();
-      el('heroStreak').textContent = `🔥 ${el('streak').textContent} streak`;
+      el('heroStreak').textContent = `${el('streak').textContent} streak`;
       el('heroSnap').textContent = `Today: ${t.cal} / ${state.stats.cal} kcal · ${t.pro} / ${state.stats.pro}g protein`;
 
       el('presetList').innerHTML = state.presets.map((p, i) =>
@@ -837,6 +920,7 @@
         <p class="muted" style="margin-top:24px;">Exercise ${w.i + 1} of ${w.list.length}</p>
         <div class="bar"><div style="width:${(w.i + 1) / w.list.length * 100}%;background:#EF233C"></div></div>
         <h1 class="title">${EXERCISES[ex]}</h1>
+        ${demo(ex)}
         <p class="hint">${prev ? `Last time: ${esc(prev.weight || 'bodyweight')} · ${esc(prev.sets)}` : 'First time. Start light.'}</p>
         <div class="grid" style="margin-top:20px;">
           <div><label for="woWeight">Weight (lbs)</label><input id="woWeight" type="number" value="${esc(sets.length ? sets[sets.length - 1].w : prev ? prev.weight : '')}" /></div>
@@ -878,7 +962,7 @@
       stopRest();
       document.getElementById('workout').close();
       render();
-      toast(total ? `Workout saved: ${total} sets 💪` : 'No sets logged');
+      toast(total ? `Workout saved: ${total} sets` : 'No sets logged');
     }
 
     function renderHome() {
@@ -890,10 +974,15 @@
         return state.logs.some(l => l.exercise && (l.iso ? l.iso === dayKey(n) : l.date === d.toLocaleDateString()));
       };
       const active = state.session && state.session.date === dayKey();
-      el('today').innerHTML = `<span class="badge">TODAY</span>
+      el('today').innerHTML = `<span class="badge">${new Date().getHours() < 12 ? 'GOOD MORNING' : new Date().getHours() < 18 ? 'GOOD AFTERNOON' : 'GOOD EVENING'}</span>
         <strong style="margin-top:12px;">${active ? 'Workout in progress' : trained(0) ? 'Workout logged. Nice work.' : 'Your workout is ready'}</strong>
         <p class="muted">${plan().map(shortName).join(' · ')}</p>
         <button onclick="startWorkout()">${active ? 'Resume Workout ▶' : 'Start Workout ▶'}</button>`;
+
+      const goals = [['Train today', trained(0), 2], ['Hit your protein', t.pro >= state.stats.pro, 1], ['Drink your water', water >= state.waterGoal, 1], ['Check in', Boolean(state.checkin && state.checkin.date === dayKey()), 2]];
+      const score = goals.filter(g => g[1]).length * 25;
+      el('score').innerHTML = `<h2>Daily Score</h2><div class="score"><b>${score}</b> / 100</div><div class="bar"><div style="width:${score}%;background:#EF233C"></div></div>` +
+        goals.map(([name, done, tab]) => `<button class="secondary goal ${done ? 'on' : ''}" onclick="showTab(${tab})">${done ? '✓' : '○'} ${name}</button>`).join('');
 
       el('rings').innerHTML = [['Calories', t.cal, state.stats.cal, '#FFFFFF'], ['Protein', t.pro, state.stats.pro, '#EF233C'], ['Water', water, state.waterGoal, '#A1A1AA']]
         .map(([name, v, goal, color]) => {
@@ -918,23 +1007,53 @@
 
       const lifts = state.logs.filter(l => l.exercise).length;
       const streak = parseInt(el('streak').textContent, 10) || 0;
-      el('awards').innerHTML = [['🏋️ First lift', lifts >= 1], ['🔟 10 lifts', lifts >= 10], ['🔥 3-day streak', streak >= 3], ['⚡ 7-day streak', streak >= 7], ['🥩 Protein goal', t.pro >= state.stats.pro], ['💧 Water goal', water >= state.waterGoal]]
-        .map(([name, won]) => `<div class="${won ? 'done' : ''}">${name}</div>`).join('');
+      el('awards').innerHTML = [['First lift', lifts >= 1], ['10 lifts', lifts >= 10], ['3-day streak', streak >= 3], ['7-day streak', streak >= 7], ['Protein goal', t.pro >= state.stats.pro], ['Water goal', water >= state.waterGoal]]
+        .map(([name, won]) => `<div class="${won ? 'done' : ''}">${icon('star')}${name}</div>`).join('');
     }
 
-    const FOODS = [['🍗','Chicken Breast',220,42],['🥚','2 Eggs',140,12],['🥣','Greek Yogurt',150,17],['🥤','Protein Shake',160,30],['🐟','Salmon Fillet',280,30],['🥩','Lean Beef',250,30],['🍚','Rice, 1 cup',205,4],['🥑','Avocado',240,3],['🍌','Banana',105,1],['🥜','Peanut Butter',190,7],['🥛','Milk, 1 cup',150,8],['🫘','Beans, 1 cup',230,15]];
-    const TIPS = [['🔥','Warm up','5 minutes easy, then light sets.'],['📈','Progress slowly','Add one rep or a little weight.'],['😴','Sleep','7 to 9 hours helps you recover.'],['💧','Hydrate','Sip through the day.'],['🧘','Rest days','Muscles rebuild between sessions.']];
+    // Name, calories, protein, photo name
+    const FOODS = [['Chicken Breast',220,42,'Chicken Breast'],['2 Eggs',140,12,'Eggs'],['Greek Yogurt',150,17,'Greek Yogurt'],['Protein Shake',160,30,'Almond Milk'],['Salmon Fillet',280,30,'Salmon'],['Lean Beef',250,30,'Beef'],['Rice, 1 cup',205,4,'Rice'],['Avocado',240,3,'Avocado'],['Banana',105,1,'Banana'],['Apple',95,0,'Apple'],['Strawberries, 1 cup',50,1,'Strawberries'],['Blueberries, 1 cup',85,1,'Blueberries'],['Orange',60,1,'Orange'],['Peanut Butter',190,7,'Peanut Butter'],['Milk, 1 cup',150,8,'Milk'],['Beans, 1 cup',230,15,'Kidney Beans']];
+    const MEAL = 'https://www.themealdb.com/images/ingredients/';
+    function foodFail(img, name) {
+      if (img.dataset.tried) return img.remove();
+      img.dataset.tried = '1';
+      img.src = `${MEAL}${encodeURIComponent(name)}-Small.png`;
+    }
+    // Lifestyle photos from Unsplash
+    const photo = id => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=800&h=520&q=70`;
+    const LIFE = [['1761839258420-5c3e2f2e2a74','Train strong',2],['1512621776951-a57141f2eefd','Eat more color',1],['1607962837359-5e7e89f86776','Get moving',2],['1506126613408-eca07ce68773','Recover and breathe',3],['1556911073-a517e752729c','Cook at home',1],['1758874385203-08daf7283076','Enjoy the music',2]];
+    const ICONS = { flame: 'M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 3-6 1 2 2 2 2 2s0-4 1-7z', up: 'M3 17l6-6 4 4 8-8M15 7h6v6', moon: 'M20 14A8 8 0 019.5 4 8 8 0 1020 14z', drop: 'M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z', clock: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', star: 'M12 3l2.6 5.6 6 .7-4.5 4.2 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z', food: 'M6 3v6a2 2 0 004 0V3M8 3v18M18 21V3c-3 2-4 6-3 10h3' };
+    const icon = name => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:30px;background:none"><path d="${ICONS[name]}"/></svg>`;
+    const TIPS = [['flame','Warm up','5 minutes easy, then light sets.'],['up','Progress slowly','Add one rep or a little weight.'],['moon','Sleep','7 to 9 hours helps you recover.'],['drop','Hydrate','Sip through the day.'],['clock','Rest days','Muscles rebuild between sessions.']];
     function buildSlides() {
       const fill = (id, html) => { document.getElementById(id).innerHTML = html; };
-      fill('foodSlides', FOODS.map(f => `<button style="flex-basis:46%" onclick="quickAdd('${f[1]}', ${f[2]}, ${f[3]})"><em>${f[0]}</em>${f[1]}<span>about ${f[2]} kcal · ${f[3]}g protein</span></button>`).join(''));
-      fill('tipSlides', TIPS.map(t => `<button><em>${t[0]}</em>${t[1]}<span>${t[2]}</span></button>`).join(''));
-      fill('moveSlides', EXERCISES.map((e, i) => `<button onclick="showGuide(${i})">${figure(ART[i], e)}<div style="margin-top:10px;">${e}</div><span>${ART[i].p1} · tap to watch</span></button>`).join(''));
+      fill('foodSlides', FOODS.map(f => `<button onclick="quickAdd('${f[0]}', ${f[1]}, ${f[2]})"><div class="food">${icon('food')}<img loading="lazy" alt="" src="${MEAL}${f[3].toLowerCase().replace(/ /g, '_')}.png" onload="this.parentNode.classList.add('ok')" onerror="foodFail(this, '${f[3]}')" /></div>${f[0]}<span>about ${f[1]} kcal · ${f[2]}g protein</span></button>`).join(''));
+      fill('tipSlides', TIPS.map(t => `<button>${icon(t[0])}${t[1]}<span>${t[2]}</span></button>`).join(''));
+      fill('moveSlides', EXERCISES.map((e, i) => `<button onclick="showGuide(${i})"><img class="thumb" loading="lazy" alt="" src="${shot(i, i === 5 ? 1 : 0)}" onerror="photoFail(this, ${i})" /><div style="margin-top:10px;">${e}</div><span>${ART[i].p1} · tap to watch</span></button>`).join(''));
+      fill('moves', EXERCISES.map((e, i) => `<option value="${shortName(i)}"></option>`).join(''));
+      fill('lifeSlides', LIFE.map(l => `<button class="secondary" onclick="showTab(${l[2]})"><img loading="lazy" alt="" src="${photo(l[0])}" onerror="this.hidden = true" /><b>${l[1]}</b></button>`).join(''));
+      try { localStorage.removeItem('fitstart_photos'); } catch (e) {}
     }
+
+    function setTheme(name) {
+      document.documentElement.dataset.theme = name;
+      document.querySelector('meta[name=theme-color]').content = name === 'light' ? '#F4F4F5' : '#070709';
+      try { localStorage.setItem('fitstart_theme', name); } catch (e) {}
+      document.querySelectorAll('[data-pick]').forEach(b => b.classList.toggle('on', b.dataset.pick === name));
+    }
+    function useWeighIn() {
+      const last = state.logs.filter(l => Number(l.body) > 0).pop();
+      if (!last) return toast('Log a weigh-in first');
+      document.getElementById('weight').value = last.body;
+      saveStats();
+      toast('Targets updated');
+    }
+    const jump = id => document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
 
     // Cards pop in as they scroll into view; swipe sideways to change tabs
     function startMotion() {
       if ('IntersectionObserver' in window) {
-        const seen = new IntersectionObserver(list => list.forEach(x => x.target.classList.toggle('in', x.isIntersecting)), { threshold: 0.08 });
+        const seen = new IntersectionObserver(list => list.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); seen.unobserve(x.target); } }), { threshold: 0.08 });
         document.querySelectorAll('.page > .card, .page > .slides, .page > .photo').forEach(el => { el.classList.add('reveal'); seen.observe(el); });
       }
       const hero = document.querySelector('.hero img');
@@ -967,7 +1086,7 @@
     function showLastLift() {
       const name = document.getElementById('logExercise').value.trim().toLowerCase();
       const all = state.logs.filter(l => l.exercise);
-      const last = all.filter(l => !name || l.exercise.toLowerCase() === name).pop();
+      const last = name ? all.filter(l => l.exercise.trim().toLowerCase() === name).pop() : null;
       const el = document.getElementById('lastLift');
       el.hidden = !last;
       if (last) el.textContent = `Last lift: ${[last.exercise, last.weight && last.weight + ' lbs', last.sets].filter(Boolean).join(' · ')}. If every rep felt solid, add one rep or a little weight.`;
@@ -1122,6 +1241,7 @@
     buildSlides();
     showTab(0);
     startMotion();
+    setTheme(document.documentElement.dataset.theme || 'dark');
     setTimeout(() => document.getElementById('splash').remove(), 2500);
   </script>
 </body>
