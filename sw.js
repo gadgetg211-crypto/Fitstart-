@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'fitstart-';
-const CACHE_NAME = CACHE_PREFIX + 'v16';
+const CACHE_NAME = CACHE_PREFIX + 'v17';
 const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (e) => {
@@ -8,7 +8,7 @@ self.addEventListener('install', (e) => {
       .then(async (cache) => {
         const fresh = (url) => new Request(url, { cache: 'reload' });
         await cache.addAll(ASSETS.map(fresh));
-        for (const url of ['./manifest.json', './icon-red-192.png', './icon-red-512.png', './assets/hero.jpg', './assets/cover.jpg', './assets/train.jpg']) {
+        for (const url of ['./manifest.json', './icon-wr-192.png', './icon-wr-512.png', './assets/hero.jpg', './assets/cover.jpg', './assets/train.jpg']) {
           await cache.add(fresh(url)).catch(() => {});
         }
       })
@@ -52,6 +52,18 @@ self.addEventListener('fetch', (e) => {
 
   if (isPage) {
     e.respondWith(networkFirst(request));
+    return;
+  }
+
+  // Food photos from Wikipedia: keep a copy for offline use
+  if (url.hostname === 'upload.wikimedia.org') {
+    e.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
+      const hit = await cache.match(request);
+      if (hit) return hit;
+      const res = await fetch(request);
+      cache.put(request, res.clone()).catch(() => {});
+      return res;
+    }));
     return;
   }
 
