@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'fitstart-';
-const CACHE_NAME = CACHE_PREFIX + 'v17';
+const CACHE_NAME = CACHE_PREFIX + 'v18';
 const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (e) => {
@@ -55,14 +55,19 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Food photos from Wikipedia: keep a copy for offline use
-  if (url.hostname === 'upload.wikimedia.org') {
+  // Online photos: show the saved copy at once and refresh it in the background
+  if (['www.themealdb.com', 'images.unsplash.com', 'raw.githubusercontent.com'].includes(url.hostname)) {
     e.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
       const hit = await cache.match(request);
-      if (hit) return hit;
-      const res = await fetch(request);
-      cache.put(request, res.clone()).catch(() => {});
-      return res;
+      const net = fetch(request).then((res) => {
+        cache.put(request, res.clone()).catch(() => {});
+        return res;
+      });
+      if (hit) {
+        net.catch(() => {});
+        return hit;
+      }
+      return net;
     }));
     return;
   }
