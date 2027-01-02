@@ -1,17 +1,12 @@
 const CACHE_PREFIX = 'fitstart-';
-const CACHE_NAME = CACHE_PREFIX + 'v18';
-const ASSETS = ['./', './index.html'];
+const CACHE_NAME = CACHE_PREFIX + 'v21';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const PHOTO_HOSTS = ['www.themealdb.com', 'images.unsplash.com', 'raw.githubusercontent.com'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE_NAME)
-      .then(async (cache) => {
-        const fresh = (url) => new Request(url, { cache: 'reload' });
-        await cache.addAll(ASSETS.map(fresh));
-        for (const url of ['./manifest.json', './icon-wr-192.png', './icon-wr-512.png', './assets/hero.jpg', './assets/cover.jpg', './assets/train.jpg']) {
-          await cache.add(fresh(url)).catch(() => {});
-        }
-      })
+      .then((cache) => Promise.all(ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' })).catch(() => {}))))
       .then(() => self.skipWaiting())
   );
 });
@@ -19,63 +14,46 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      // Only remove FitStart caches: other apps on the same domain share this storage
-      .then((keys) => Promise.all(
-        keys
-          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      ))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
-async function networkFirst(request) {
+const save = async (request, response) => {
   const cache = await caches.open(CACHE_NAME);
-  try {
-    const response = await fetch(request.url, { cache: 'no-cache' });
-    if (response.ok) await cache.put(request, response.clone()).catch(() => {});
-    return response;
-  } catch (err) {
-    return (await cache.match(request, { ignoreSearch: true }))
-      || (await cache.match('./index.html'))
-      || Response.error();
-  }
-}
+  await cache.put(request, response).catch(() => {});
+};
 
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
-  const isPage = request.mode === 'navigate'
-    || (url.origin === self.location.origin && url.pathname.endsWith('/index.html'));
 
-  if (isPage) {
-    e.respondWith(networkFirst(request));
+  // The page: network first, saved copy when offline
+  if (request.mode === 'navigate') {
+    e.respondWith(
+      fetch(request.url, { cache: 'no-cache' })
+        .then(async (res) => {
+          if (res.ok) await save('./index.html', res.clone());
+          return res;
+        })
+        .catch(async () => (await caches.match('./index.html')) || Response.error())
+    );
     return;
   }
 
-  // Online photos: show the saved copy at once and refresh it in the background
-  if (['www.themealdb.com', 'images.unsplash.com', 'raw.githubusercontent.com'].includes(url.hostname)) {
-    e.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
-      const hit = await cache.match(request);
-      const net = fetch(request).then((res) => {
-        cache.put(request, res.clone()).catch(() => {});
-        return res;
-      });
-      if (hit) {
-        net.catch(() => {});
-        return hit;
-      }
-      return net;
-    }));
-    return;
-  }
+  const photo = PHOTO_HOSTS.includes(url.hostname);
+  if (!photo && url.origin !== self.location.origin) return;
 
-  // Everything else: cache first, then network
-  e.respondWith(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.match(request))
-      .then((res) => res || fetch(request))
-  );
+  // Files and photos: saved copy first. Photos also refresh in the background.
+  e.respondWith(caches.match(request).then((hit) => {
+    if (hit && !photo) return hit;
+    const net = fetch(request).then(async (res) => {
+      if (res.ok || res.type === 'opaque') await save(request, res.clone());
+      return res;
+    });
+    if (!hit) return net;
+    e.waitUntil(net.catch(() => {}));
+    return hit;
+  }));
 });
