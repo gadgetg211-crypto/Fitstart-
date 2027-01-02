@@ -2,15 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <style>html { background: #070709; }</style>
-  <script>try { document.documentElement.dataset.theme = localStorage.getItem('fitstart_theme') || 'dark'; } catch (e) {}</script>
-  <link rel="preload" as="image" href="./assets/cover.jpg" />
+  <style>html { background: #F7F7F8; } html[data-theme=dark] { background: #070709; }</style>
+  <script>document.documentElement.dataset.theme = 'light'; try { if (localStorage.getItem('fitstart_mode') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#070709" />
+  <meta name="theme-color" content="#FFFFFF" />
   <meta name="apple-mobile-web-app-title" content="FitStart" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="icon-wr-192.png" />
-  <link rel="apple-touch-icon" href="icon-wr-192.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>FitStart — Beginner Fitness & Nutrition</title>
   <style>
     :root { --bg:#070709; --card:#111216; --field:#181A20; --line:#262932; --text:#FFFFFF; --muted:#A1A1AA; --accent:#EF233C; --solid:#DC2626; }
@@ -158,6 +157,21 @@
     nav button[aria-current=page] svg { color: #fff; }
     #toast { bottom: 110px; }
     @media (prefers-reduced-motion: reduce) { .demo { aspect-ratio: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .demo img { position: static; aspect-ratio: 3/2; } .demo img.end { animation: none; } }
+    html[data-theme=light] { --bg: #F7F7F8; background: #F7F7F8; }
+    html[data-theme=light] .hero { color: var(--text); background: var(--bg); border-bottom: 0; }
+    html[data-theme=light] .hero > div { background: linear-gradient(180deg, rgba(247,247,248,0) 8%, rgba(247,247,248,.9) 55%, #F7F7F8 94%); }
+    html[data-theme=light] #splash { background: #fff; color: #111113; }
+    html[data-theme=light] #splash > img { display: none; }
+    html[data-theme=light] #splash > strong { text-shadow: none; }
+    .grid > div:has(#foodName), .grid > div:has(#logExercise) { grid-column: 1 / -1; }
+    input { padding-left: 12px; padding-right: 8px; text-overflow: ellipsis; }
+    .page { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+    summary { min-height: 30px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; cursor: pointer; }
+    #tools .card { margin: 16px 0 0; box-shadow: none; }
+    .food svg.fa { width: 100%; height: 100%; background: #fff1f2; }
+    #scImg { width: 100%; max-height: 240px; margin-top: 12px; object-fit: cover; border-radius: 16px; }
+    #scanList img { width: 56px; height: 56px; object-fit: cover; border-radius: 12px; }
+    #scanList .item > span { flex: 1; }
   </style>
 </head>
 <body>
@@ -240,6 +254,12 @@
   <section class="page">
   <h1 class="title">Fuel</h1>
   <div class="photo"><img loading="lazy" src="https://images.unsplash.com/photo-1467453678174-768ec283a940?auto=format&fit=crop&w=800&h=420&q=70" alt="" onerror="this.parentNode.hidden = true" /><b>Put color on your plate.</b></div>
+  <div class="card">
+    <h2>Food Scanner</h2>
+    <button onclick="openScan()">📷 Scan Food Photo</button>
+    <div id="scanList"></div>
+  </div>
+
   <h2>Tap a food to log it →</h2>
   <div class="slides" id="foodSlides"></div>
   <div class="card">
@@ -277,6 +297,8 @@
     </div>
   </div>
 
+  <div class="card"><h2>Protein Pacing</h2><div id="pacing"></div></div>
+
   <div class="card">
     <h2>Hydration</h2>
     <div class="muted" id="waterText"></div>
@@ -297,6 +319,7 @@
   <div class="card">
     <h2>Weekly Consistency & Readiness</h2>
     <div id="weekText"></div>
+    <p class="hint" id="fatigue" hidden></p>
     <div class="muted" style="margin-top:8px;">How do you feel today?</div>
     <div class="row">
       <button class="secondary" data-feel="Fresh" onclick="checkIn('Fresh')">Fresh</button>
@@ -319,6 +342,26 @@
     <p class="muted" style="margin-top:10px;">Active Schedule: <strong id="scheduleText">3-Day Full Body (Mon / Wed / Fri)</strong></p>
   </div>
 
+  <div class="card">
+    <h2>3b. Weight & Lift Log</h2>
+    <div class="grid">
+      <div><label for="logBody">Body Weight (lbs)</label><input id="logBody" type="number" step="0.1" placeholder="160" /></div>
+      <div><label for="logExercise">Exercise</label><input id="logExercise" list="moves" placeholder="Goblet Squat" /></div>
+      <div><label for="logWeight">Weight (lbs)</label><input id="logWeight" type="number" step="0.5" placeholder="40" /></div>
+      <div><label for="logSets">Sets x Reps</label><input id="logSets" placeholder="3x10" /></div>
+    </div>
+    <datalist id="moves"></datalist>
+    <p class="hint" id="lastLift" hidden></p>
+    <div class="row">
+      <button onclick="addLiftLog()">+ Save Log</button>
+      <button class="secondary" onclick="resetLiftLog()">Clear Log</button>
+    </div>
+    <p class="hint" id="liftHint" role="status" hidden>Enter a lift or a new body weight first.</p>
+    <div id="liftList" style="margin-top:8px;"></div>
+  </div>
+
+  <details class="card" id="tools">
+    <summary>Session Tools</summary>
   <div class="card" id="rmCard">
     <h2>Estimated 1RM</h2>
     <div class="grid">
@@ -352,23 +395,7 @@
     <label class="check"><input type="checkbox" id="restVibe" onchange="state.restVibe = this.checked; persist()" /> Vibrate when rest ends</label>
   </div>
 
-  <div class="card">
-    <h2>3b. Weight & Lift Log</h2>
-    <div class="grid">
-      <div><label for="logBody">Body Weight (lbs)</label><input id="logBody" type="number" step="0.1" placeholder="160" /></div>
-      <div><label for="logExercise">Exercise</label><input id="logExercise" list="moves" placeholder="Goblet Squat" /></div>
-      <div><label for="logWeight">Weight (lbs)</label><input id="logWeight" type="number" step="0.5" placeholder="40" /></div>
-      <div><label for="logSets">Sets x Reps</label><input id="logSets" placeholder="3x10" /></div>
-    </div>
-    <datalist id="moves"></datalist>
-    <p class="hint" id="lastLift" hidden></p>
-    <div class="row">
-      <button onclick="addLiftLog()">+ Save Log</button>
-      <button class="secondary" onclick="resetLiftLog()">Clear Log</button>
-    </div>
-    <p class="hint" id="liftHint" role="status" hidden>Enter a lift or a new body weight first.</p>
-    <div id="liftList" style="margin-top:8px;"></div>
-  </div>
+  </details>
 
   </section>
   <section class="page">
@@ -394,8 +421,8 @@
     <h2>Settings</h2>
     <label>App color</label>
     <div class="row">
-      <button class="secondary" data-pick="dark" onclick="setTheme('dark')">Black</button>
-      <button class="secondary" data-pick="light" onclick="setTheme('light')">White</button>
+      <button class="secondary" data-pick="dark" onclick="setTheme('dark', true)">Black</button>
+      <button class="secondary" data-pick="light" onclick="setTheme('light', true)">White</button>
     </div>
   </div>
 
@@ -406,6 +433,8 @@
       <button class="secondary" onclick="document.getElementById('importFile').click()">Import Backup</button>
     </div>
     <input id="importFile" type="file" accept=".json,application/json" onchange="importBackup(this)" hidden />
+    <p class="muted" id="usage"></p>
+    <div class="bar"><div id="usageBar"></div></div>
   </div>
 
   </section>
@@ -419,6 +448,40 @@
 
   <dialog id="workout" aria-label="Guided workout"></dialog>
   <div id="toast" role="status"></div>
+
+  <dialog id="scan" aria-label="Food photo scanner">
+    <button class="secondary" onclick="this.closest('dialog').close()">Close</button>
+    <h2 style="margin-top:14px;">Food Scanner</h2>
+    <div class="row">
+      <button onclick="byId('scCam').click()">Take Photo</button>
+      <button class="secondary" onclick="byId('scUp').click()">Upload Photo</button>
+    </div>
+    <input id="scCam" type="file" accept="image/*" capture="environment" onchange="pickPhoto(this)" hidden />
+    <input id="scUp" type="file" accept="image/*" onchange="pickPhoto(this)" hidden />
+    <img id="scImg" alt="Your food" hidden />
+    <div class="row"><button id="scAI" onclick="analyzePhoto()" hidden>Analyze Photo</button></div>
+    <p class="hint" id="scStatus" role="status"></p>
+    <div class="grid">
+      <div><label for="scType">Meal type</label><select id="scType" onchange="presetEstimate()"></select></div>
+      <div><label for="scSize">Portion</label><select id="scSize" onchange="presetEstimate()"><option value="0.7">Small</option><option value="1" selected>Medium</option><option value="1.4">Large</option></select></div>
+    </div>
+    <div id="scResult"></div>
+    <div class="grid">
+      <div style="grid-column:1/-1"><label for="scName">Meal name</label><input id="scName" type="text" /></div>
+      <div><label for="scCal">Calories</label><input id="scCal" type="number" /></div>
+      <div><label for="scPro">Protein (g)</label><input id="scPro" type="number" /></div>
+      <div><label for="scCarb">Carbs (g)</label><input id="scCarb" type="number" /></div>
+      <div><label for="scFat">Fat (g)</label><input id="scFat" type="number" /></div>
+      <div><label for="scFib">Fiber (g)</label><input id="scFib" type="number" /></div>
+    </div>
+    <div class="row"><button onclick="logScan()">Log This Meal</button></div>
+    <details style="margin-top:16px;">
+      <summary>AI analysis (optional)</summary>
+      <p class="muted">With your own Claude API key, your photo is sent to Anthropic for an estimate and the key is billed. The key is stored in this browser and left out of backups. Anyone with this phone, or another page on your github.io address, could read it, so use a key with a low spend limit.</p>
+      <input id="scKey" type="password" placeholder="Paste API key" aria-label="API key" autocomplete="off" />
+      <div class="row"><button class="secondary" onclick="saveKey()">Save key</button><button class="secondary" onclick="saveKey(true)">Remove key</button></div>
+    </details>
+  </dialog>
 
   <dialog id="guide" aria-labelledby="guideTitle" onclick="if (event.target === this) this.close()"><div></div></dialog>
 
@@ -606,11 +669,12 @@
     function normalize(s) {
       const list = v => Array.isArray(v) ? v.filter(x => x != null) : null;
       s.stats = { weight: 160, height: 69, age: 18, goal: 'recomp', cal: 2200, pro: 130, ...s.stats };
-      const food = m => ({ name: String(m.name ?? 'Meal'), cal: Number(m.cal) || 0, pro: Number(m.pro) || 0, carb: Number(m.carb) || 0, fat: Number(m.fat) || 0 });
+      const food = m => ({ name: String(m.name ?? 'Meal'), cal: Number(m.cal) || 0, pro: Number(m.pro) || 0, carb: Number(m.carb) || 0, fat: Number(m.fat) || 0, fiber: Number(m.fiber) || 0, h: Number.isInteger(m.h) ? m.h : null });
       s.meals = (list(s.meals) || []).map(food);
       s.presets = (list(s.presets) || []).map(food);
       if (s.session && !(Array.isArray(s.session.list) && s.session.list.every(i => EXERCISES[i]) && s.session.list[s.session.i] !== undefined && s.session.done)) delete s.session;
       s.waterGoal = Number(s.waterGoal) || 2500;
+      s.checkins = (list(s.checkins) || []).slice(-14);
       s.picks = list(s.picks) || EXERCISES.slice(0, 3);
       s.schedule = s.schedule || '3-Day Full Body (Mon / Wed / Fri)';
       s.tips = Array.isArray(s.tips) ? s.tips : [false, false, false, false];
@@ -665,7 +729,7 @@
       if (state.meals.length) {
         const t = totals();
         days[dayKey()] = { ...t, hit: onTarget(t.cal, t.pro) };
-      }
+      } else delete days[dayKey()];
       let i = days[dayKey()] ? 0 : 1;
       let streak = 0;
       while (days[dayKey(i)]) { streak++; i++; }
@@ -741,7 +805,7 @@
       const pro = Number(document.getElementById('foodPro').value) || 0;
       rollover();
       const { carb, fat } = typedMeal();
-      state.meals.push({ name, cal, pro, carb, fat });
+      state.meals.push({ name, cal, pro, carb, fat, h: new Date().getHours() });
       toast('Meal added');
       document.getElementById('foodCarb').value = '';
       document.getElementById('foodFat').value = '';
@@ -754,7 +818,7 @@
 
     function quickAdd(name, cal, pro) {
       rollover();
-      state.meals.push({ name, cal, pro });
+      state.meals.push({ name, cal, pro, h: new Date().getHours() });
       toast(`${name} added`);
       persist();
       render();
@@ -808,7 +872,7 @@
       if (!m.name) return alert('Type a food name and its numbers first.');
       state.presets.push(m); persist(); render();
     }
-    function usePreset(i) { rollover(); state.meals.push({ ...state.presets[i] }); persist(); render(); }
+    function usePreset(i) { rollover(); state.meals.push({ ...state.presets[i], h: new Date().getHours() }); persist(); render(); }
     function deletePreset(i) { state.presets.splice(i, 1); persist(); render(); }
     function addWater(ml) {
       const now = state.water && state.water.date === dayKey() ? Number(state.water.ml) || 0 : 0;
@@ -822,7 +886,182 @@
       document.getElementById('bodyIn').value = '';
       persist(); render(); prefillBody();
     }
-    function checkIn(feel) { state.checkin = { date: dayKey(), feel }; persist(); render(); }
+    function checkIn(feel) {
+      state.checkin = { date: dayKey(), feel };
+      state.checkins = state.checkins.filter(c => c.date !== dayKey()).concat(state.checkin).slice(-14);
+      persist(); render();
+    }
+
+    // Days since a record was set
+    function age(l) {
+      const d = new Date(l.iso ? `${l.iso}T00:00` : l.date);
+      if (isNaN(d)) return '';
+      const n = Math.floor((Date.now() - d) / 864e5);
+      return n <= 0 ? 'today' : `${n}d ago`;
+    }
+
+    function renderHealth() {
+      const el = id => document.getElementById(id);
+      const share = Math.round(state.stats.pro / 3);
+      el('pacing').innerHTML = [['AM (before 11)', 0, 11], ['Midday (11 to 4)', 11, 16], ['PM (after 4)', 16, 24]].map(([name, from, to]) => {
+        const g = state.meals.filter(m => m.h != null && m.h >= from && m.h < to).reduce((a, m) => a + m.pro, 0);
+        return `<div class="item"><span>${name}</span><span>${g} / ${share}g</span></div><div class="bar"><div style="width:${share ? Math.min(100, g / share * 100) : 0}%;background:#DC2626"></div></div>`;
+      }).join('');
+
+      const sore = state.checkins.filter(c => c.date >= dayKey(7)).slice(-3).filter(c => c.feel === 'Sore').length >= 2;
+      const reps = l => Number((String(l.sets).match(/x\s*(\d+)/i) || [])[1]) || 0;
+      const lifts = {};
+      state.logs.forEach(l => { if (l.exercise && reps(l)) (lifts[l.exercise.trim().toLowerCase()] = lifts[l.exercise.trim().toLowerCase()] || []).push(l); });
+      const drop = Object.values(lifts).find(a => {
+        const [p, c] = a.slice(-2);
+        return c && Number(c.weight) >= Number(p.weight) && reps(c) < reps(p);
+      });
+      el('fatigue').hidden = !sore && !drop;
+      if (sore || drop) el('fatigue').textContent = `${sore ? 'You have marked Sore more than once this week.' : `Reps dropped on ${drop[drop.length - 1].exercise}.`} Consider one less set per exercise for a few sessions.`;
+
+      let chars = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        chars += key.length + localStorage.getItem(key).length;
+      }
+      const kb = chars * 2 / 1024;
+      el('usage').textContent = `Saved on this device: ${kb.toFixed(1)} KB of about 5,000 KB`;
+      const scanKb = (localStorage.getItem('fitstart_scans') || '').length * 2 / 1024;
+      el('usage').textContent += ` (food photos ${scanKb.toFixed(0)} KB)`;
+      if (scanKb > 1300 || kb > 3500) el('usage').textContent += '. ⚠ Storage is getting high: delete old food photos in Fuel.';
+      el('usageBar').style.cssText = `width:${Math.min(100, kb / 50)}%;background:#DC2626`;
+    }
+
+    // Food scanner. Presets: name, calories, protein, carbs, fat, fiber (medium portion)
+    const SCAN_TYPES = [['Chicken, rice and veg',550,42,55,15,5],['Salad with protein',400,30,18,22,6],['Pasta with sauce',600,22,85,18,6],['Sandwich or wrap',450,25,45,18,4],['Burger and fries',950,35,90,50,7],['Pizza, 2 slices',570,24,70,22,4],['Eggs and toast',380,20,30,19,3],['Oats or yogurt bowl',350,18,50,9,6],['Fish, potato and veg',500,35,45,18,6],['Fruit or light snack',150,3,30,3,4]];
+    const SCAN_PROMPT = 'Estimate the nutrition of the food in this photo. Allow for hidden oil and sauces. Reply with JSON only: {"name": string, "items": [{"food": string, "portion": string}], "calories": [low, high], "protein_g": [low, high], "carbs_g": [low, high], "fat_g": [low, high], "fiber_g": [low, high], "serving_note": string, "confidence": "low" | "medium" | "high"}. If there is no food, reply {"error": "no food"}.';
+    const byId = id => document.getElementById(id);
+    const SCAN_FIELDS = ['scCal', 'scPro', 'scCarb', 'scFat', 'scFib'];
+    let scanThumb = '', scanFull = '';
+    const getKey = () => localStorage.getItem('fitstart_ai_key') || '';
+    const getScans = () => { try { return JSON.parse(localStorage.getItem('fitstart_scans')) || []; } catch (e) { return []; } };
+
+    function refreshAI() {
+      byId('scAI').hidden = !(getKey() && scanFull);
+      byId('scStatus').textContent = getKey() ? 'Take or upload a photo, then tap Analyze.' : 'No AI key, so the app cannot read your photo. Pick the closest meal and portion.';
+    }
+    function openScan() {
+      scanThumb = scanFull = '';
+      byId('scImg').hidden = true;
+      byId('scResult').innerHTML = '';
+      [...SCAN_FIELDS, 'scName'].forEach(id => { byId(id).value = ''; });
+      byId('scType').innerHTML = '<option value="">Choose…</option>' + SCAN_TYPES.map((t, i) => `<option value="${i}">${t[0]}</option>`).join('');
+      refreshAI();
+      byId('scan').showModal();
+    }
+    function shrink(img, max, quality) {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', quality);
+    }
+    function pickPhoto(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        scanFull = shrink(img, 800, 0.75);
+        scanThumb = shrink(img, 512, 0.6);
+        URL.revokeObjectURL(url);
+        byId('scImg').src = scanFull;
+        byId('scImg').hidden = false;
+        refreshAI();
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); byId('scStatus').textContent = 'Could not open that photo. Try a JPEG or PNG.'; };
+      img.src = url;
+      input.value = '';
+    }
+    function fillScan(name, values) {
+      byId('scName').value = name;
+      SCAN_FIELDS.forEach((id, i) => { byId(id).value = Math.round(values[i]); });
+    }
+    function showRanges(confidence, ranges, extra) {
+      const [cal, pro, carb, fat, fib] = ranges.map(r => `${Math.round(r[0])}–${Math.round(r[1])}`);
+      byId('scResult').innerHTML = `<p><span class="badge">${esc(confidence)}</span></p><p class="muted">Estimated ${cal} kcal · protein ${pro}g · carbs ${carb}g · fat ${fat}g · fiber ${fib}g</p>${extra}<p class="muted">Edit any number before logging.</p>`;
+    }
+    function presetEstimate() {
+      const type = SCAN_TYPES[byId('scType').value];
+      if (!type) return;
+      const values = type.slice(1).map(v => v * Number(byId('scSize').value));
+      fillScan(type[0], values);
+      showRanges('Low confidence: preset, not from your photo', values.map(v => [v * 0.7, v * 1.3]), '<p class="muted">Oil, sauces and drinks can change this a lot.</p>');
+    }
+    async function analyzePhoto() {
+      const button = byId('scAI');
+      button.disabled = true;
+      byId('scStatus').textContent = 'Analyzing…';
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'x-api-key': getKey(), 'anthropic-version': '2026-10-21', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' },
+          body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 2000, messages: [{ role: 'user', content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: scanFull.split(',')[1] } },
+            { type: 'text', text: SCAN_PROMPT }
+          ] }] })
+        });
+        if (!res.ok) throw new Error(res.status === 401 ? 'The API key was rejected.' : res.status === 429 ? 'Rate limit reached. Try again shortly.' : `The service returned error ${res.status}.`);
+        const text = (await res.json()).content.filter(b => b.type === 'text').map(b => b.text).join('');
+        const out = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+        if (out.error) throw new Error('No food was recognized in that photo.');
+        const ranges = ['calories', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g'].map(k => {
+          const r = [].concat(out[k]).map(Number);
+          return [r[0] || 0, r[r.length - 1] || 0];
+        });
+        fillScan(String(out.name || 'Scanned meal'), ranges.map(r => (r[0] + r[1]) / 2));
+        const items = (Array.isArray(out.items) ? out.items : []).map(i => `<div class="item"><span>${esc(i.food)}</span><span>${esc(i.portion)}</span></div>`).join('');
+        showRanges(`${['low', 'medium', 'high'].includes(out.confidence) ? out.confidence : 'low'} confidence`, ranges, `${items}<p class="muted">${esc(out.serving_note)}</p>`);
+        byId('scStatus').textContent = 'AI estimate from one photo. Portions can be off.';
+      } catch (err) {
+        const reason = err instanceof TypeError || err instanceof SyntaxError ? 'Could not get a reading.' : err.message;
+        byId('scStatus').textContent = `${reason} You can still pick a meal type below.`;
+      } finally {
+        button.disabled = false;
+      }
+    }
+    function saveKey(remove) {
+      const value = byId('scKey').value.trim();
+      if (remove) localStorage.removeItem('fitstart_ai_key');
+      else if (value) localStorage.setItem('fitstart_ai_key', value);
+      byId('scKey').value = '';
+      refreshAI();
+    }
+    // Keeps at most 12 photos and about 1.8 MB
+    function saveScan(scan) {
+      const list = [scan, ...getScans()].slice(0, 12);
+      while (list.length && JSON.stringify(list).length > 900000) list.pop();
+      while (list.length) {
+        try { localStorage.setItem('fitstart_scans', JSON.stringify(list)); return; } catch (e) { list.pop(); }
+      }
+    }
+    function logScan() {
+      const n = id => Math.max(0, Math.round(Number(byId(id).value) || 0));
+      if (!n('scCal') && !n('scPro')) { byId('scStatus').textContent = 'Pick a meal type or type the numbers first.'; return; }
+      const name = byId('scName').value.trim() || 'Scanned meal';
+      rollover();
+      state.meals.push({ name, cal: n('scCal'), pro: n('scPro'), carb: n('scCarb'), fat: n('scFat'), fiber: n('scFib'), h: new Date().getHours() });
+      persist();
+      if (scanThumb) saveScan({ img: scanThumb, name, cal: n('scCal'), date: dayKey() });
+      byId('scan').close();
+      render();
+      toast('Meal logged');
+    }
+    function deleteScan(i) {
+      const list = getScans();
+      list.splice(i, 1);
+      localStorage.setItem('fitstart_scans', JSON.stringify(list));
+      render();
+    }
+    function renderScans() {
+      byId('scanList').innerHTML = getScans().map((s, i) => `<div class="item"><img src="${esc(s.img)}" alt="" /><span>${esc(s.name)}<br><span class="muted">${esc(s.cal)} kcal · ${esc(s.date)}</span></span><button class="del" aria-label="Delete photo" onclick="deleteScan(${i})">×</button></div>`).join('');
+    }
 
     function renderExtras() {
       const el = id => document.getElementById(id);
@@ -847,12 +1086,15 @@
           bodies.slice(-5).reverse().map(l => row(esc(l.date), `${esc(l.body)} lbs`)).join('')
         : '<div class="muted">No weight logged yet.</div>';
 
+      const recent = bodies.filter(l => [0, 1, 2, 3, 4, 5, 6].some(n => l.iso ? l.iso === dayKey(n) : l.date === new Date(Date.now() - n * 864e5).toLocaleDateString()));
+      const avg = recent.length ? `7-day average ${(recent.reduce((a, l) => a + Number(l.body), 0) / recent.length).toFixed(1)} lbs · ` : '';
+      el('bodyTrend').insertAdjacentHTML('afterbegin', `<div class="muted">${avg}Targets use ${esc(state.stats.weight)} lbs</div>`);
       const best = {};
       state.logs.forEach(l => {
         const key = String(l.exercise || '').trim().toLowerCase();
         if (key && Number(l.weight) > 0 && (!best[key] || Number(l.weight) > Number(best[key].weight))) best[key] = l;
       });
-      el('prList').innerHTML = Object.values(best).map(l => row(esc(l.exercise), `<span class="badge">PR ${esc(l.weight)} lbs</span>`)).join('') || '<div class="muted">Log a weighted lift to set a record.</div>';
+      el('prList').innerHTML = Object.values(best).map(l => row(esc(l.exercise), `<span class="badge">PR ${esc(l.weight)} lbs</span> <span class="muted">${age(l)}</span>`)).join('') || '<div class="muted">Log a weighted lift to set a record.</div>';
 
       // Week starts Monday. Older entries have only a locale date string.
       const days = new Set();
@@ -1012,8 +1254,15 @@
     }
 
     // Name, calories, protein, photo name
-    const FOODS = [['Chicken Breast',220,42,'Chicken Breast'],['2 Eggs',140,12,'Eggs'],['Greek Yogurt',150,17,'Greek Yogurt'],['Protein Shake',160,30,'Almond Milk'],['Salmon Fillet',280,30,'Salmon'],['Lean Beef',250,30,'Beef'],['Rice, 1 cup',205,4,'Rice'],['Avocado',240,3,'Avocado'],['Banana',105,1,'Banana'],['Apple',95,0,'Apple'],['Strawberries, 1 cup',50,1,'Strawberries'],['Blueberries, 1 cup',85,1,'Blueberries'],['Orange',60,1,'Orange'],['Peanut Butter',190,7,'Peanut Butter'],['Milk, 1 cup',150,8,'Milk'],['Beans, 1 cup',230,15,'Kidney Beans']];
+    const FOODS = [['Chicken Breast',220,42,'Chicken Breast'],['2 Eggs',140,12,'Eggs'],['Greek Yogurt',150,17,'*bowl #ffffff'],['Protein Shake',160,30,'*glass #d6a77a'],['Salmon Fillet',280,30,'Salmon'],['Lean Beef',250,30,'Beef'],['Rice, 1 cup',205,4,'*bowl #fffbeb'],['Avocado',240,3,'Avocado'],['Banana',105,1,'Banana'],['Apple',95,0,'Apple'],['Strawberries, 1 cup',50,1,'Strawberries'],['Blueberries, 1 cup',85,1,'Blueberries'],['Orange',60,1,'Orange'],['Peanut Butter',190,7,'*jar #b45309'],['Milk, 1 cup',150,8,'*glass #ffffff'],['Beans, 1 cup',230,15,'*bowl #7f1d1d']];
     const MEAL = 'https://www.themealdb.com/images/ingredients/';
+    function foodArt(code) {
+      const [kind, color] = code.slice(1).split(' ');
+      const shape = kind === 'bowl' ? `<path d="M22 42h76c0 24-17 34-38 34S22 66 22 42z" fill="#DC2626"/><ellipse cx="60" cy="42" rx="38" ry="11" fill="${color}" stroke="#d4d4d8"/>`
+        : kind === 'glass' ? `<path d="M40 14h40l-6 64H46z" fill="#fecaca"/><path d="M43 34h34l-4 42H47z" fill="${color}"/>`
+        : `<rect x="40" y="12" width="40" height="12" rx="3" fill="#DC2626"/><rect x="34" y="27" width="52" height="52" rx="10" fill="${color}"/>`;
+      return `<svg class="fa" viewBox="0 0 120 90" aria-hidden="true">${shape}</svg>`;
+    }
     function foodFail(img, name) {
       if (img.dataset.tried) return img.remove();
       img.dataset.tried = '1';
@@ -1027,7 +1276,7 @@
     const TIPS = [['flame','Warm up','5 minutes easy, then light sets.'],['up','Progress slowly','Add one rep or a little weight.'],['moon','Sleep','7 to 9 hours helps you recover.'],['drop','Hydrate','Sip through the day.'],['clock','Rest days','Muscles rebuild between sessions.']];
     function buildSlides() {
       const fill = (id, html) => { document.getElementById(id).innerHTML = html; };
-      fill('foodSlides', FOODS.map(f => `<button onclick="quickAdd('${f[0]}', ${f[1]}, ${f[2]})"><div class="food">${icon('food')}<img loading="lazy" alt="" src="${MEAL}${f[3].toLowerCase().replace(/ /g, '_')}.png" onload="this.parentNode.classList.add('ok')" onerror="foodFail(this, '${f[3]}')" /></div>${f[0]}<span>about ${f[1]} kcal · ${f[2]}g protein</span></button>`).join(''));
+      fill('foodSlides', FOODS.map(f => `<button onclick="quickAdd('${f[0]}', ${f[1]}, ${f[2]})"><div class="food">${f[3][0] === '*' ? foodArt(f[3]) : `${icon('food')}<img loading="lazy" alt="" src="${MEAL}${f[3].toLowerCase().replace(/ /g, '_')}.png" onload="this.parentNode.classList.add('ok')" onerror="foodFail(this, '${f[3]}')" />`}</div>${f[0]}<span>about ${f[1]} kcal · ${f[2]}g protein</span></button>`).join(''));
       fill('tipSlides', TIPS.map(t => `<button>${icon(t[0])}${t[1]}<span>${t[2]}</span></button>`).join(''));
       fill('moveSlides', EXERCISES.map((e, i) => `<button onclick="showGuide(${i})"><img class="thumb" loading="lazy" alt="" src="${shot(i, i === 5 ? 1 : 0)}" onerror="photoFail(this, ${i})" /><div style="margin-top:10px;">${e}</div><span>${ART[i].p1} · tap to watch</span></button>`).join(''));
       fill('moves', EXERCISES.map((e, i) => `<option value="${shortName(i)}"></option>`).join(''));
@@ -1035,10 +1284,10 @@
       try { localStorage.removeItem('fitstart_photos'); } catch (e) {}
     }
 
-    function setTheme(name) {
+    function setTheme(name, save) {
       document.documentElement.dataset.theme = name;
-      document.querySelector('meta[name=theme-color]').content = name === 'light' ? '#F4F4F5' : '#070709';
-      try { localStorage.setItem('fitstart_theme', name); } catch (e) {}
+      document.querySelector('meta[name=theme-color]').content = name === 'light' ? '#FFFFFF' : '#070709';
+      try { if (save) localStorage.setItem('fitstart_mode', name); } catch (e) {}
       document.querySelectorAll('[data-pick]').forEach(b => b.classList.toggle('on', b.dataset.pick === name));
     }
     function useWeighIn() {
@@ -1048,7 +1297,11 @@
       saveStats();
       toast('Targets updated');
     }
-    const jump = id => document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+    const jump = id => {
+      const el = document.getElementById(id);
+      if (el.closest('details')) el.closest('details').open = true;
+      el.scrollIntoView({ behavior: 'smooth' });
+    };
 
     // Cards pop in as they scroll into view; swipe sideways to change tabs
     function startMotion() {
@@ -1086,10 +1339,11 @@
     function showLastLift() {
       const name = document.getElementById('logExercise').value.trim().toLowerCase();
       const all = state.logs.filter(l => l.exercise);
-      const last = name ? all.filter(l => l.exercise.trim().toLowerCase() === name).pop() : null;
+      const exact = name && all.filter(l => l.exercise.trim().toLowerCase() === name).pop();
+      const last = exact || all[all.length - 1];
       const el = document.getElementById('lastLift');
       el.hidden = !last;
-      if (last) el.textContent = `Last lift: ${[last.exercise, last.weight && last.weight + ' lbs', last.sets].filter(Boolean).join(' · ')}. If every rep felt solid, add one rep or a little weight.`;
+      if (last) el.textContent = `${exact ? 'Last time' : name ? 'No log for that yet. Most recent' : 'Most recent'}: ${[last.exercise, last.weight && last.weight + ' lbs', last.sets].filter(Boolean).join(' · ')}.${exact ? ' If every rep felt solid, add one rep or a little weight.' : ''}`;
     }
 
     let restLength = 90, restLeft = 90, restEnd = 0, restId = 0, audio;
@@ -1114,6 +1368,7 @@
     }
     function toggleRest() {
       if (restId) { stopRest(); return drawRest(); }
+      document.getElementById('tools').open = true;
       // Audio must be unlocked by a tap
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (Ctx) { audio = audio || new Ctx(); audio.resume(); }
@@ -1198,7 +1453,7 @@
 
       const foodList = document.getElementById('foodList');
       foodList.innerHTML = state.meals.map((m, i) =>
-        `<div class="item"><span>${esc(m.name)}</span><span>${esc(m.cal)} kcal · ${esc(m.pro)}g${m.carb ? ` · C ${esc(m.carb)}` : ''}${m.fat ? ` · F ${esc(m.fat)}` : ''}</span><button class="del" aria-label="Delete meal" onclick="deleteMeal(${i})">×</button></div>`
+        `<div class="item"><span>${esc(m.name)}</span><span>${esc(m.cal)} kcal · ${esc(m.pro)}g${m.carb ? ` · C ${esc(m.carb)}` : ''}${m.fat ? ` · F ${esc(m.fat)}` : ''}${m.fiber ? ` · Fiber ${esc(m.fiber)}` : ''}</span><button class="del" aria-label="Delete meal" onclick="deleteMeal(${i})">×</button></div>`
       ).join('') || '<div class="muted">No meals logged yet.</div>';
 
       const exList = document.getElementById('exerciseList');
@@ -1222,6 +1477,8 @@
       renderHistory();
       showLastLift();
       renderExtras();
+      renderHealth();
+      renderScans();
       renderHome();
       document.getElementById('restAuto').checked = Boolean(state.restAuto);
       document.getElementById('restVibe').checked = Boolean(state.restVibe);
@@ -1234,15 +1491,4 @@
       if (!document.hidden && rollover()) render();
     });
     rollover();
-    render();
-    prefillBody();
-    document.getElementById('logExercise').addEventListener('input', showLastLift);
-    drawRest();
-    buildSlides();
-    showTab(0);
-    startMotion();
-    setTheme(document.documentElement.dataset.theme || 'dark');
-    setTimeout(() => document.getElementById('splash').remove(), 2500);
-  </script>
-</body>
-</html>
+    render()
