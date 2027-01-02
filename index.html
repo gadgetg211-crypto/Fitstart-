@@ -1492,3 +1492,14 @@
     });
     rollover();
     render()
+    prefillBody();
+    document.getElementById('logExercise').addEventListener('input', showLastLift);
+    drawRest();
+    buildSlides();
+    showTab(0);
+    startMotion();
+    setTheme(document.documentElement.dataset.theme);
+    setTimeout(() => document.getElementById('splash').remove(), 2500);
+  </script>
+</body>
+</html>
